@@ -101,3 +101,26 @@ CREATE TABLE IF NOT EXISTS gaps (
   proof_failed  TINYINT(1) NOT NULL DEFAULT 0,
   CONSTRAINT fk_gaps_sub FOREIGN KEY (submission_id) REFERENCES submissions (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Copy of the answers a submission was scored on: answers, organisation details, scoring date and
+-- question-set version, as JSON text. The Score dashboard (projections, "what changed") reads this
+-- copy, never the live answers. A separate table so existing tables are not altered.
+CREATE TABLE IF NOT EXISTS submission_snapshots (
+  submission_id INT UNSIGNED NOT NULL PRIMARY KEY,
+  snapshot      MEDIUMTEXT NOT NULL,
+  CONSTRAINT fk_snapshots_sub FOREIGN KEY (submission_id) REFERENCES submissions (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 1-year plan: one row per gap the NGO has planned (per user and form, kept across submissions).
+-- quarter 0 = Unplanned, 1-4 = quarter counted from the submission date. No row = default by priority.
+CREATE TABLE IF NOT EXISTS plan_items (
+  user_id     INT UNSIGNED NOT NULL,
+  form        ENUM('first','quick','detailed') NOT NULL,
+  question_id VARCHAR(10) NOT NULL,
+  quarter     TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  owner       VARCHAR(100) NOT NULL DEFAULT '',
+  progress    ENUM('not_started','in_progress','done') NOT NULL DEFAULT 'not_started',
+  updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, form, question_id),
+  CONSTRAINT fk_plan_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

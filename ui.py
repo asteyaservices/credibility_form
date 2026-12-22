@@ -130,8 +130,9 @@ def style() -> None:
       .pg-pill { display: inline-flex; align-items: center; gap: 4px; font-size: .76rem; font-weight: 600;
         border-radius: 999px; padding: 3px 10px; }
       .pg-pill i { font-style: normal; font-family: 'Material Symbols Rounded'; font-size: 15px; }
-      .pg-pill.high { background: #d7f5dc; color: #0b6b22; } .pg-pill.mid { background: #fff1c7; color: #7a5300; }
-      .pg-pill.low { background: #ffdde1; color: #a01c2c; } .pg-pill.na { background: #f1eff8; color: #5d5a77; }
+      /* Band fills from the brief (#C6EFCE / #FFEB9C / #FFC7CE / #D9D9D9), dark text for contrast */
+      .pg-pill.high { background: #C6EFCE; color: #0b5d1e; } .pg-pill.mid { background: #FFEB9C; color: #5c4200; }
+      .pg-pill.low { background: #FFC7CE; color: #7d1622; } .pg-pill.na { background: #D9D9D9; color: #3d3a58; }
       .pg-h2 { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 1.25rem; color: #1c1a3a;
         display: flex; align-items: center; gap: 10px; margin: 0; }
       .pg-h2 i { font-style: normal; font-family: 'Material Symbols Rounded'; font-size: 22px; color: #452fa3;
@@ -146,6 +147,17 @@ def style() -> None:
       /* ---- Question cards ---- */
       [class*="st-key-q_"] { border-radius: 16px; }
       .qc-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+      .qc-more { margin-top: 10px; border: 1px solid #e8e4f5; border-radius: 10px; background: #fff; }
+      .qc-more summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px;
+        padding: 8px 12px; font-size: .9rem; color: #3d3a58; }
+      .qc-more summary::-webkit-details-marker { display: none; }
+      .qc-more summary::after { content: "expand_more"; font-family: 'Material Symbols Rounded'; margin-left: auto;
+        font-size: 20px; transition: transform .15s; }
+      .qc-more[open] summary::after { transform: rotate(180deg); }
+      .qc-more summary i { font-style: normal; font-family: 'Material Symbols Rounded'; font-size: 18px; color: #452fa3; }
+      .qc-more summary:focus-visible { outline: 3px solid #452fa3; outline-offset: 2px; border-radius: 10px; }
+      .qc-more p { margin: 0; padding: 0 14px 6px; color: #3d3a58; font-size: .92rem; line-height: 1.55; }
+      .qc-more small { display: block; padding: 0 14px 10px; color: #6b6890; font-size: .8rem; }
       .qc-code { font-size: .74rem; font-weight: 700; letter-spacing: .05em; color: #452fa3; background: #efeafd;
         border-radius: 6px; padding: 3px 8px; }
       .qc-state { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: .76rem;
@@ -173,7 +185,9 @@ def style() -> None:
       [class*="st-key-q_"] [data-testid="stExpander"] summary p { font-size: .88rem; color: #5d5a77; }
 
       /* ---- Section list (Quick / Detailed) ---- */
-      .st-key-card_nav { position: sticky; top: 76px; }
+      /* Sticky section list: the column's block holds the list's layout wrapper, which is what sticks */
+      [data-testid="stColumn"]:has(.st-key-card_nav) { align-self: stretch; }
+      [data-testid="stLayoutWrapper"]:has(> .st-key-card_nav) { position: sticky; top: 76px; }
       .st-key-card_nav [role="radiogroup"] { gap: 1px; width: 100%; }
       .st-key-card_nav label[data-testid="stRadioOption"] { display: flex; width: 100%; box-sizing: border-box;
         padding: 6px 10px; margin: 0; border-radius: 10px; min-height: 0;
@@ -190,7 +204,7 @@ def style() -> None:
       .st-key-card_stepper button { min-height: 44px; }
 
       @media (max-width: 900px) {
-        .st-key-card_nav { position: static; }
+        [data-testid="stLayoutWrapper"]:has(> .st-key-card_nav) { position: static; }
         .pg-band { padding: 20px; }
         .pg-band h1 { font-size: 1.55rem; }
         .pg-stat { flex: 1 1 140px; }
@@ -217,6 +231,20 @@ def section_title(icon: str, title: str, side: str = "", sub: str = "") -> None:
     st.html(f'<div class="pg-h2"><i>{name}</i>{escape(title)}'
             f'{f"<small>{escape(side)}</small>" if side else ""}</div>'
             f'{f"<p class=pg-sub>{escape(sub)}</p>" if sub else ""}')
+
+
+def scroll_to(key: str) -> None:
+    """Scroll the element with this widget/container key into view and outline it briefly."""
+    n = st.session_state["_scroll_nonce"] = st.session_state.get("_scroll_nonce", 0) + 1
+    st.html(f"""<script>/*{n}*/
+      setTimeout(() => {{
+        const el = document.querySelector('.st-key-{key}');
+        if (!el) return;
+        el.scrollIntoView({{block: "center"}});
+        el.style.outline = "3px solid #8a74e0"; el.style.outlineOffset = "2px";
+        setTimeout(() => {{ el.style.outline = ""; }}, 2500);
+      }}, 250);
+    </script>""", unsafe_allow_javascript=True)
 
 
 def scroll_to_top() -> None:
@@ -309,6 +337,18 @@ def submissions() -> list[dict]:
     if "submissions" not in st.session_state:
         st.session_state.submissions = db.user_submissions(user()["id"])
     return st.session_state.submissions
+
+
+@st.cache_data(max_entries=500, show_spinner=False)
+def _snapshot(user_id: int, submission_id: int) -> dict | None:
+    # Shared cache: the user ID is part of the key and the query checks ownership.
+    return db.submission_snapshot(user_id, submission_id)
+
+
+def submission_snapshot(submission_id: int) -> dict | None:
+    """Answers the signed-in user's submission was scored on (None if it is not theirs).
+    Never changes once saved, so cached for good."""
+    return _snapshot(user()["id"], submission_id)
 
 
 def forget_submissions() -> None:
@@ -460,13 +500,13 @@ def question_card(form: str, q: dict, r: dict, number: int, highlight: bool) -> 
                 st.text_input(q["linkLabel"], value=a.get("link", ""), max_chars=500, key=lkey,
                               placeholder="https://", on_change=_on_text, args=(form, q["id"], "link", lkey))
             return
-        st.html(head)
+        # Heading and "What this means" in one element (a native <details>, not st.expander): a section
+        # has up to 51 cards, and every Streamlit element is extra work on each rerun.
         if q.get("meaning") or q.get("note"):
-            with st.expander("What this means", icon=":material/help:"):
-                if q.get("meaning"):
-                    st.markdown(md(q["meaning"]))
-                if q.get("note"):
-                    st.caption(f"Rule or standard: {q['note']}")
+            body = (f"<p>{escape(q['meaning'])}</p>" if q.get("meaning") else "") + \
+                   (f"<small>Rule or standard: {escape(q['note'])}</small>" if q.get("note") else "")
+            head += f'<details class="qc-more"><summary><i>help</i>What this means</summary>{body}</details>'
+        st.html(head)
         if r["locked"]:
             (st.info if r["status"] == "X" else st.warning)(r["reason"], icon=":material/lock:")
             return

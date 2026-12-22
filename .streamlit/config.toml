@@ -1,6 +1,9 @@
 # Asteya Services brand theme (colours taken from the Asteya lotus logo).
 # One locked light theme.
 
+[runner]
+magicEnabled = false  # no page relies on "magic"; skipping it makes every page load lighter
+
 [client]
 toolbarMode = "minimal"  # no ⋮ menu (print, record screen, deploy...) for NGO users; ui.py also hides it
 

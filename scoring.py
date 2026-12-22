@@ -109,9 +109,13 @@ def fields_for(q: dict, profile: dict) -> list[dict]:
     return [f for f in q.get("fields", []) if not f.get("onlyFor") or profile.get("legal") == f["onlyFor"]]
 
 
-def contradictions(q: dict, info: dict, profile: dict) -> list[str]:
-    """Figures that contradict the parameter's own wording. These score 0."""
-    out: list[str] = []
+def contradictions(q: dict, info: dict, profile: dict) -> list[tuple[str, str]]:
+    """Figures that contradict the parameter's own wording, as (kind, message). These score 0.
+
+    kind is "contradicts" for a figure, or "late" for a time limit between two dates. Late dates
+    still score 0 here (unchanged); results.py shows them as a note because that rule is still open.
+    """
+    out: list[tuple[str, str]] = []
     by_key = {f["key"]: f for f in q.get("fields", [])}
     for f in fields_for(q, profile):
         n = _num(info.get(f["key"])) if _text(info.get(f["key"])) else None
@@ -120,10 +124,10 @@ def contradictions(q: dict, info: dict, profile: dict) -> list[str]:
                 op, lim = f["limit"]
                 ok = {"<": n < lim, ">": n > lim, "<=": n <= lim, ">=": n >= lim}[op]
                 if not ok:
-                    out.append(f"{f['label']} is {fmt_in(n)}, but this parameter needs {OPS[op]}{fmt_in(lim)}")
+                    out.append(("contradicts", f"{f['label']} is {fmt_in(n)}, but this parameter needs {OPS[op]}{fmt_in(lim)}"))
             if f.get("allowed") and n not in f["allowed"]:
                 need = " or ".join(fmt_in(a) for a in f["allowed"])
-                out.append(f"{f['label']} is {fmt_in(n)}, but this parameter needs {need}")
+                out.append(("contradicts", f"{f['label']} is {fmt_in(n)}, but this parameter needs {need}"))
             if f.get("atLeast"):  # compared with the total entered in another field
                 k, part = f["atLeast"]
                 total = _num(info.get(k)) if _text(info.get(k)) else None
@@ -131,9 +135,9 @@ def contradictions(q: dict, info: dict, profile: dict) -> list[str]:
                 if total is not None:
                     if n * part < total:
                         need = f"all {fmt_in(total)}" if part == 1 else f"at least one third of {fmt_in(total)}"
-                        out.append(f"{f['label']} is {fmt_in(n)}, but this parameter needs {need} ({other})")
+                        out.append(("contradicts", f"{f['label']} is {fmt_in(n)}, but this parameter needs {need} ({other})"))
                     elif n > total:  # fix: a part cannot exceed its total
-                        out.append(f"{f['label']} is {fmt_in(n)}, which is more than {other} ({fmt_in(total)})")
+                        out.append(("contradicts", f"{f['label']} is {fmt_in(n)}, which is more than {other} ({fmt_in(total)})"))
         gap = f.get("gap")
         if gap:  # fix: time limits between two dates
             this_d, from_d = _date(info.get(f["key"])), _date(info.get(gap["from"]))
@@ -144,11 +148,11 @@ def contradictions(q: dict, info: dict, profile: dict) -> list[str]:
                 other = by_key[gap["from"]]["label"]
                 lo, hi = gap.get("min", 0), gap.get("max")
                 if diff < 0 <= lo:
-                    out.append(f"{f['label']} is before {other}")
+                    out.append(("late", f"{f['label']} is before {other}"))
                 elif diff < lo:
-                    out.append(f"{f['label']} is {diff} {unit} after {other}, but this parameter needs at least {lo} {unit}")
+                    out.append(("late", f"{f['label']} is {diff} {unit} after {other}, but this parameter needs at least {lo} {unit}"))
                 elif hi is not None and diff > hi:
-                    out.append(f"{f['label']} is {diff} {unit} after {other}, but this parameter needs {hi} {unit} or less")
+                    out.append(("late", f"{f['label']} is {diff} {unit} after {other}, but this parameter needs {hi} {unit} or less"))
     return out
 
 
@@ -178,16 +182,27 @@ def auto_na(rule: dict | None, profile: dict) -> bool:
     return n is not None and n < rule["below"]
 
 
+EPS = 1e-9  # absorbs float noise such as 89.99999999999999 for an exact 90
+
+
 def round1(n: float) -> float:
-    return math.floor(n * 10 + 0.5 + 1e-9) / 10
+    """One decimal, rounded DOWN: 89.96 shows as 89.9, so a score under 90 never reads 90.0."""
+    return math.floor(n * 10 + EPS) / 10
 
 
 def band(p: float) -> str:
-    return "high" if p >= 90 else "mid" if p >= 75 else "low"
+    """Band from the unrounded score (round1 never crosses 75 or 90, so either value gives the same band)."""
+    return "high" if p + EPS >= 90 else "mid" if p + EPS >= 75 else "low"
 
 
-def evaluate(questions: list[dict], modules: list[dict], answers: dict, profile: dict, today: str, proof: bool) -> dict:
-    """Score the Quick or Detailed diagnostic. proof=True for the Detailed one (checks key details)."""
+def evaluate(questions: list[dict], modules: list[dict], answers: dict, profile: dict, today: str, proof: bool,
+             fixed: frozenset[str] | set[str] = frozenset()) -> dict:
+    """Score the Quick or Detailed diagnostic. proof=True for the Detailed one (checks key details).
+
+    fixed: parameter IDs to treat as Available with correct key information, for "What if we fix this?"
+    projections. The answers themselves are never changed. Profile NA, main-parameter and
+    "only if another is not met" rules still apply, so the whole result is recalculated.
+    """
     by_id = {q["id"]: q for q in questions}
     res: dict[str, dict] = {}
 
@@ -215,9 +230,12 @@ def evaluate(questions: list[dict], modules: list[dict], answers: dict, profile:
         other = q.get("onlyIfNotMet")
         if other and other in by_id:
             o = visit(other)
-            given = (answers.get(other) or {}).get("status")
+            given = "A" if other in fixed else (answers.get(other) or {}).get("status")
             if o["status"] == "X" or (given == "A" and not o.get("contradicts")):
                 return lock("X", f"Not applicable, because {other} is met")
+        if qid in fixed:
+            r.update(status="A", fixed=True)
+            return r
         status = a.get("status")
         if status not in STATUSES:
             return r
@@ -240,7 +258,7 @@ def evaluate(questions: list[dict], modules: list[dict], answers: dict, profile:
                 problems.append({"kind": "invalid", "msg": "Expenses on beneficiaries cannot be more than total expenses"})
             c = contradictions(q, info, profile)
             r["contradicts"] = bool(c)
-            problems += [{"kind": "contradicts", "msg": m} for m in c]
+            problems += [{"kind": k, "msg": m} for k, m in c]
             r["problems"] = problems
             if problems:
                 r.update(status="N", proofFailed=True, reason=". ".join(p["msg"] for p in problems))
@@ -270,12 +288,13 @@ def evaluate(questions: list[dict], modules: list[dict], answers: dict, profile:
             "id": m["id"], "name": m["name"], "applicable": len(app), "met": met,
             "pending": sum(1 for q in app if not res[q["id"]]["status"]),
             "percent": round1(met / len(app) * 100) if app else None,
+            "raw": met / len(app) * 100 if app else None,
             "marks": met / len(app) * MODULE_MARKS if app else None,
         })
     scored = [m for m in mods if m["marks"] is not None]
-    overall = round1(sum(m["marks"] for m in scored) / (len(scored) * MODULE_MARKS) * 100) if scored else 0.0
+    raw = sum(m["marks"] for m in scored) / (len(scored) * MODULE_MARKS) * 100 if scored else 0.0
     return {
-        "results": res, "modules": mods, "overall": overall, "band": band(overall),
+        "results": res, "modules": mods, "overall": round1(raw), "raw": raw, "band": band(raw),
         "unanswered": [q["id"] for q in questions
                        if not res[q["id"]]["status"] or res[q["id"]].get("needsReason") or res[q["id"]].get("conflict")],
         "gaps": [{"id": q["id"], "module": q.get("module"), "reason": res[q["id"]]["reason"],
@@ -284,8 +303,9 @@ def evaluate(questions: list[dict], modules: list[dict], answers: dict, profile:
     }
 
 
-def evaluate_first(questions: list[dict], answers: dict) -> dict:
-    """First look: 10 yes/no questions, 10 marks each. A question that depends on a "No" counts as "No"."""
+def evaluate_first(questions: list[dict], answers: dict, fixed: frozenset[str] | set[str] = frozenset()) -> dict:
+    """First look: 10 yes/no questions, 10 marks each. A question that depends on a "No" counts as "No".
+    fixed: question IDs to treat as Yes (projection only; answers are not changed)."""
     res: dict[str, dict] = {}
     for i, q in enumerate(questions):
         a = answers.get(q["id"]) or {}
@@ -293,14 +313,16 @@ def evaluate_first(questions: list[dict], answers: dict) -> dict:
         if dep and dep in res and res[dep]["status"] == "N":
             n = next(j for j, x in enumerate(questions) if x["id"] == dep) + 1
             res[q["id"]] = {"status": "N", "locked": True, "reason": f"Counted as No, because question {n} is No", "problems": []}
+        elif q["id"] in fixed:
+            res[q["id"]] = {"status": "A", "locked": False, "reason": "", "problems": [], "fixed": True}
         else:
             status = a.get("status") if a.get("status") in ("A", "N") else None
             res[q["id"]] = {"status": status, "locked": False, "reason": "", "problems": [],
                             "needsLink": bool(q.get("linkLabel") and status == "A" and not _text(a.get("link")))}
     met = sum(1 for q in questions if res[q["id"]]["status"] == "A")
-    overall = round1(met / len(questions) * 100)
+    raw = met / len(questions) * 100
     return {
-        "results": res, "modules": [], "overall": overall, "band": band(overall),
+        "results": res, "modules": [], "overall": round1(raw), "raw": raw, "band": band(raw),
         "unanswered": [q["id"] for q in questions if not res[q["id"]]["status"] or res[q["id"]].get("needsLink")],
         "gaps": [{"id": q["id"], "module": None, "reason": res[q["id"]]["reason"], "proofFailed": False}
                  for q in questions if res[q["id"]]["status"] == "N"],

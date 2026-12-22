@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import queue
@@ -216,7 +217,10 @@ def take_write_error(user_id: int) -> str | None:
 
 
 def ensure_schema() -> None:
-    """Create missing tables from schema.sql (skips CREATE DATABASE / USE)."""
+    """Create missing tables from schema.sql (skips CREATE DATABASE / USE).
+
+    Every statement is CREATE TABLE IF NOT EXISTS, so this is safe to run any number of times and
+    never alters or drops an existing table."""
     lines = [ln for ln in (ROOT / "schema.sql").read_text(encoding="utf-8").splitlines()
              if not ln.strip().startswith("--")]
     statements = [s.strip() for s in "\n".join(lines).split(";") if s.strip()]
@@ -329,12 +333,16 @@ def forms_started(user_id: int) -> set[str]:
 
 # ---------- Submissions ----------
 
-def save_submission(user_id: int, form: str, result: dict, questions: int) -> int:
+def save_submission(user_id: int, form: str, result: dict, questions: int, snapshot: dict | None = None) -> int:
+    """Keep a new submission (never overwrites an earlier one). snapshot: the answers and profile it was scored on."""
     with transaction() as cur:
         cur.execute(
             "INSERT INTO submissions (user_id, form, overall, band, questions, gaps_count) VALUES (%s, %s, %s, %s, %s, %s)",
             (user_id, form, result["overall"], result["band"], questions, len(result["gaps"])))
         sid = cur.lastrowid
+        if snapshot is not None:
+            cur.execute("INSERT INTO submission_snapshots (submission_id, snapshot) VALUES (%s, %s)",
+                        (sid, json.dumps(snapshot, ensure_ascii=False, default=str)))
         if result["modules"]:
             cur.executemany(
                 "INSERT INTO module_scores (submission_id, module_id, module_name, applicable, met, percent) "
@@ -347,13 +355,17 @@ def save_submission(user_id: int, form: str, result: dict, questions: int) -> in
     return sid
 
 
+# Submission columns for listings
+_SUB_COLS = "id, user_id, form, overall, band, questions, gaps_count, submitted_at"
+
+
 def user_submissions(user_id: int, form: str | None = None) -> list[dict]:
     """Newest first."""
     with cursor() as cur:
         if form:
-            cur.execute("SELECT * FROM submissions WHERE user_id = %s AND form = %s ORDER BY id DESC", (user_id, form))
+            cur.execute(f"SELECT {_SUB_COLS} FROM submissions WHERE user_id = %s AND form = %s ORDER BY id DESC", (user_id, form))
         else:
-            cur.execute("SELECT * FROM submissions WHERE user_id = %s ORDER BY id DESC", (user_id,))
+            cur.execute(f"SELECT {_SUB_COLS} FROM submissions WHERE user_id = %s ORDER BY id DESC", (user_id,))
         return list(cur.fetchall())
 
 
@@ -361,6 +373,33 @@ def submission_modules(submission_id: int) -> list[dict]:
     with cursor() as cur:
         cur.execute("SELECT * FROM module_scores WHERE submission_id = %s ORDER BY id", (submission_id,))
         return list(cur.fetchall())
+
+
+def submission_snapshot(user_id: int, submission_id: int) -> dict | None:
+    """The answers a submission was scored on, only if this user owns it (None for another user's
+    submission, or one saved before copies were kept)."""
+    with cursor() as cur:
+        cur.execute("SELECT p.snapshot FROM submission_snapshots p JOIN submissions s ON s.id = p.submission_id "
+                    "WHERE p.submission_id = %s AND s.user_id = %s", (submission_id, user_id))
+        row = cur.fetchone()
+    return json.loads(row["snapshot"]) if row and row["snapshot"] else None
+
+
+def load_plan(user_id: int, form: str) -> dict[str, dict]:
+    """{question_id: {"quarter", "owner", "progress"}} for one user and form."""
+    with cursor() as cur:
+        cur.execute("SELECT question_id, quarter, owner, progress FROM plan_items WHERE user_id = %s AND form = %s",
+                    (user_id, form))
+        return {r["question_id"]: {"quarter": int(r["quarter"]), "owner": r["owner"], "progress": r["progress"]}
+                for r in cur.fetchall()}
+
+
+def save_plan_item(user_id: int, form: str, question_id: str, quarter: int, owner: str, progress: str) -> None:
+    with cursor() as cur:
+        cur.execute(
+            "INSERT INTO plan_items (user_id, form, question_id, quarter, owner, progress) VALUES (%s, %s, %s, %s, %s, %s) "
+            "ON DUPLICATE KEY UPDATE quarter = VALUES(quarter), owner = VALUES(owner), progress = VALUES(progress)",
+            (user_id, form, question_id, quarter, owner[:100], progress))
 
 
 def submission_gaps(submission_id: int) -> list[dict]:
@@ -371,7 +410,7 @@ def submission_gaps(submission_id: int) -> list[dict]:
 
 # ---------- Admin ----------
 
-_LATEST = ("SELECT s.* FROM submissions s JOIN (SELECT MAX(id) AS id FROM submissions GROUP BY user_id, form) l "
+_LATEST = ("SELECT s.id, s.user_id, s.form, s.overall, s.band, s.questions, s.gaps_count, s.submitted_at FROM submissions s JOIN (SELECT MAX(id) AS id FROM submissions GROUP BY user_id, form) l "
            "ON s.id = l.id")
 
 
@@ -392,7 +431,7 @@ def admin_latest_submissions() -> list[dict]:
 
 def admin_all_submissions() -> list[dict]:
     with cursor() as cur:
-        cur.execute("SELECT * FROM submissions ORDER BY id")
+        cur.execute(f"SELECT {_SUB_COLS} FROM submissions ORDER BY id")
         return list(cur.fetchall())
 
 

@@ -7,6 +7,7 @@ sticky section list on the left and Previous / Next / Submit at the bottom of ea
 import streamlit as st
 
 import db
+import results
 import ui
 from questions import MODULES
 
@@ -53,7 +54,9 @@ def submit() -> None:
         if form != "first":
             st.session_state[f"goto_{form}"] = first_missing["module"]
         st.rerun()
-    db.save_submission(user["id"], form, r, len(qs))
+    snapshot = {"answers": stored, "profile": ui.profile(), "today": ui.today(),
+                "version": results.question_set_version()}
+    db.save_submission(user["id"], form, r, len(qs), snapshot)
     ui.forget_submissions()
     st.session_state[f"todo_{form}"] = False
     st.session_state.form_choice = form
@@ -70,6 +73,8 @@ if form == "first":
     st.space("small")
     for i, q in enumerate(qs):
         ui.question_card(form, q, result["results"][q["id"]], i + 1, todo and q["id"] in missing)
+    if st.session_state.get("focus_q"):
+        ui.scroll_to(f"q_{form}_{st.session_state.pop('focus_q')}")
     with st.container(border=True, key="card_stepper", horizontal=True, vertical_alignment="center"):
         st.caption(submit_note(), width="stretch")
         if st.button("Submit and see score", type="primary", icon=":material/send:"):
@@ -117,7 +122,9 @@ with nav:
                            label_visibility="collapsed", width="stretch")
 
 # Moving to another section starts at its top, not where the last one was scrolled to
-if st.session_state.get(f"shown_{form}") not in (None, section):
+# (unless the dashboard's "Update this answer" asked for one question: that one is scrolled to below)
+focus = st.session_state.pop("focus_q", None)
+if st.session_state.get(f"shown_{form}") not in (None, section) and not focus:
     ui.scroll_to_top()
 st.session_state[f"shown_{form}"] = section
 
@@ -161,6 +168,8 @@ with body:
                      f"Section {idx + 1} of {len(sections)}")
     for q in [q for q in qs if q["module"] == section]:
         ui.question_card(form, q, result["results"][q["id"]], 0, todo and q["id"] in missing)
+    if focus:
+        ui.scroll_to(f"q_{form}_{focus}")
 
     prv = sections[idx - 1] if idx > 0 else None
     nxt = sections[idx + 1] if idx + 1 < len(sections) else None

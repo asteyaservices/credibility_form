@@ -39,13 +39,14 @@ _CSS = """<style>
 
   /* Fixed brand bar */
   .ah-bar { position: fixed; top: 0; left: 0; right: 0; height: 84px; z-index: 999989;
-    display: flex; align-items: center; justify-content: space-between; padding: 0 190px 0 56px;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 268px 0 56px; gap: 24px;
     background: rgba(248,247,253,.82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
   .ah-brand { display: flex; align-items: center; gap: 14px; }
   .ah-brand img { width: 50px; height: 50px; }
   .ah-b1 { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 1.45rem; color: #1c1a3a; line-height: 1.1; }
   .ah-b2 { font-size: .72rem; letter-spacing: .28em; color: #5d5a77; margin-top: 4px; }
-  .ah-tag { display: flex; align-items: center; gap: 14px; font-size: .82rem; letter-spacing: .08em; color: #5d5a77; }
+  .ah-tag { display: flex; align-items: center; gap: 14px; font-size: .82rem; letter-spacing: .08em; color: #5d5a77;
+    white-space: nowrap; }
   .ah-tag i { display: inline-block; width: 34px; height: 1.5px; background: #452fa3; }
 
   /* Hero */
@@ -122,6 +123,9 @@ _CSS = """<style>
     .st-key-auth_card [data-testid="stTextInputRootElement"] { min-height: 42px; }
     .st-key-auth_card [data-testid="stBaseButton-primaryFormSubmit"] { min-height: 46px; }
   }
+
+  /* Room for the tagline and the top-right button side by side only on wide screens */
+  @media (max-width: 1280px) { .ah-tag { display: none; } }
 
   @media (max-width: 1100px) {
     .ah { padding: 0; }

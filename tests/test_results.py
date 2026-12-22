@@ -1,0 +1,367 @@
+"""results.py: the brief's cases for issues, action types, Critical check, finding, readiness and the plan."""
+
+import copy
+import re
+from datetime import date
+
+import pytest
+
+import results as R
+import scoring
+from conftest import FIRST_LOOK, PROFILE, QUESTIONS, QUICK, analyse, first_look, snap, with_priorities
+
+pytestmark = pytest.mark.usefixtures("no_bank")
+
+
+# ---------- First look ----------
+
+def test_first_look_five_of_ten_projects_to_ninety_with_four_ticks():
+    yes = {"S01", "S02", "S03", "S08", "S09"}  # both main questions Yes, so the No answers are independent
+    s, base, gaps, issues = analyse("first", first_look(yes))
+    assert base["overall"] == 50.0 and base["band"] == "low"
+    assert len(issues) == 5 and all(not i["deps"] for i in issues)
+    result, kept, dropped = R.project("first", FIRST_LOOK, s, gaps, {"S04", "S05", "S06", "S07"})
+    assert result["overall"] == 90.0 and result["band"] == "high"
+    assert dropped == set()
+
+
+def test_first_look_no_website_is_one_issue_holding_back_six():
+    _, _, gaps, issues = analyse("first", first_look({q["id"] for q in FIRST_LOOK} - {"S01"}))
+    assert len(gaps) == 7
+    assert len(issues) == 1
+    assert issues[0]["id"] == "S01"
+    assert issues[0]["holds_back"] == 6
+    assert issues[0]["deps"] == ["S02", "S03", "S04", "S05", "S06", "S07"]
+
+
+def test_first_look_has_no_action_types():
+    _, _, gaps, issues = analyse("first", first_look(set()))
+    assert all(g["action"] is None for g in gaps)
+    assert all(i["action"] is None for i in issues)
+
+
+# ---------- Main issues and dependents ----------
+
+def test_c11_not_available_is_one_issue_with_its_dependents_inside():
+    answers = {"C11": {"status": "N"}}
+    fixed_others = {q["id"] for q in QUESTIONS} - {"C11", "C12", "C13", "C14", "C15", "C16", "C17", "C18", "C19", "C20"}
+    s = snap(answers)
+    base = R.run("detailed", QUESTIONS, s, frozenset(fixed_others))
+    # Treat every other parameter as met by giving them in the snapshot is long; use the engine's own result instead
+    gaps = [g for g in R.gaps("detailed", QUESTIONS, s, base)]
+    issues = R.issues("detailed", QUESTIONS, s, base, gaps)
+    c11 = next(i for i in issues if i["id"] == "C11")
+    assert set(c11["deps"]) >= {"C12", "C14", "C15", "C16", "C17", "C18", "C19", "C20"}
+    assert not any(i["id"] in c11["deps"] for i in issues)  # no dependent is an issue of its own
+    assert c11["gain_all"] >= c11["gain"]
+
+
+def test_no_foreign_contribution_never_shows_c11_or_dependents_as_issues():
+    answers = {q["id"]: {"status": "N"} for q in QUESTIONS}
+    _, base, gaps, issues = analyse("detailed", answers, profile=dict(PROFILE, fc="No"))
+    fc = {"C11", "C12", "C13", "C14", "C15", "C16", "C17", "C18", "C19", "C20", "F20", "F23"}
+    assert not fc & {g["id"] for g in gaps}
+    assert not fc & {i["id"] for i in issues}
+    assert not fc & {d for i in issues for d in i["deps"]}
+
+
+def test_ticking_c29_makes_c30_na_and_recalculates():
+    s, base, gaps, _ = analyse("detailed", {"C29": {"status": "N"}, "C30": {"status": "N"}})
+    assert base["results"]["C30"]["status"] == "N"
+    result, kept, dropped = R.project("detailed", QUESTIONS, s, gaps, {"C29", "C30"})
+    assert result["results"]["C30"]["status"] == "X"
+    assert (kept, dropped) == ({"C29"}, {"C30"})
+    comp = next(m for m in result["modules"] if m["id"] == "C")
+    base_comp = next(m for m in base["modules"] if m["id"] == "C")
+    assert comp["applicable"] == base_comp["applicable"] - 1
+
+
+def test_dependent_cannot_be_ticked_before_its_main():
+    s, _, gaps, _ = analyse("detailed", {"C05": {"status": "N"}, "C06": {"status": "A"}, "C07": {"status": "A"}})
+    by_id = {g["id"]: g for g in gaps}
+    assert by_id["C06"]["reason"] == "depends"
+    assert R.blocked_by(by_id["C06"], set(by_id), set()) == "C05"
+    assert R.project("detailed", QUESTIONS, s, gaps, {"C06"})[1] == set()
+    assert R.blocked_by(by_id["C06"], set(by_id), {"C05"}) is None
+    assert R.project("detailed", QUESTIONS, s, gaps, {"C05", "C06"})[1] == {"C05", "C06"}
+
+
+def test_issue_takes_highest_priority_among_its_parameters():
+    qs = with_priorities(QUESTIONS, {"C05": "Low", "C07": "Critical"})
+    _, _, _, issues = analyse("detailed", {"C05": {"status": "N"}}, questions=qs)
+    c05 = next(i for i in issues if i["id"] == "C05")
+    assert c05["priority"] == "Critical"
+    assert c05["critical"] == ["C07"]
+    assert issues[0]["id"] == "C05"  # Critical sorts first, whatever the marks
+
+
+# ---------- Action types ----------
+
+def _expiring_question():
+    return next(q for q in QUESTIONS if not q.get("dependsOn") and not q.get("onlyIfNotMet")
+                and any(f["type"] in ("e", "eo") for f in q.get("fields", [])))
+
+
+def test_marked_available_but_expired_is_renew():
+    q = _expiring_question()
+    info = {f["key"]: ("2020-01-01" if f["type"] in ("e", "eo") else "2024-01-01" if f["type"] in ("d", "f") else "ABC")
+            for f in q["fields"]}
+    _, base, gaps, _ = analyse("detailed", {q["id"]: {"status": "A", "info": info}})
+    g = next(g for g in gaps if g["id"] == q["id"])
+    assert base["results"][q["id"]]["status"] == "N"  # scores 0
+    assert g["action"] == "renew"
+
+
+def test_action_types_first_match():
+    _, _, gaps, _ = analyse("detailed", {"C01": {"status": "D"}, "C04": {"status": "N"}, "C10": {"status": "A", "info": {}}})
+    by_id = {g["id"]: g for g in gaps}
+    assert by_id["C01"]["action"] == "finish"
+    assert by_id["C04"]["action"] == "start"
+    assert by_id["C10"]["action"] == "fill"  # marked Available, details missing
+
+
+VALID = {"t": "ABC", "d": "2026-01-01", "f": "2026-01-01", "e": "2030-01-01", "eo": "2030-01-01", "n": "5", "p": "5",
+         "tot": "5", "ben": "5", "pan": "AAATA1234A", "tan": "ABCD12345E", "gst": "27AAATA1234A1Z5", "em": "a@b.in",
+         "u": "https://x.org", "y": "2025-26", "yr": "2025"}
+
+
+def _valid(f: dict) -> str:
+    return (f.get("options") or [None])[0] or VALID[f["type"]]
+
+
+def test_figure_that_fails_is_improve():
+    q, f = next((q, f) for q in QUESTIONS if not q.get("dependsOn") and not q.get("onlyIfNotMet")
+                for f in q.get("fields", []) if f.get("limit") and not f.get("onlyFor"))
+    op, lim = f["limit"]
+    bad = lim + 1000 if op in ("<", "<=") else max(lim - 1, 0)
+    info = {x["key"]: str(bad) if x["key"] == f["key"] else _valid(x) for x in q["fields"]}
+    _, base, gaps, _ = analyse("detailed", {q["id"]: {"status": "A", "info": info}})
+    kinds = {p["kind"] for p in base["results"][q["id"]]["problems"]}
+    assert "contradicts" in kinds and not kinds & {"missing", "invalid", "expired"}, base["results"][q["id"]]["problems"]
+    assert next(g for g in gaps if g["id"] == q["id"])["action"] == "improve"
+
+
+# ---------- Critical check, coverage, backed by details ----------
+
+def test_critical_alert_shown_at_ninety_or_above():
+    fixed = {q["id"] for q in QUESTIONS} - {"L03"}
+    qs = with_priorities(QUESTIONS, {"L03": "Critical"})
+    s = snap({"L03": {"status": "N"}})
+    base = R.run("detailed", qs, s, frozenset(fixed))
+    gaps = R.gaps("detailed", qs, s, base)
+    gaps = [g for g in gaps if g["id"] == "L03"]
+    check = R.critical_check(gaps, qs)
+    assert base["raw"] >= 90
+    assert check["open"] == ["L03"]
+    assert R.critical_text(check, base["raw"]) == "98.7%, but 1 Critical item is open."
+
+
+def test_critical_check_without_priorities_says_so():
+    check = R.critical_check([], QUESTIONS)
+    assert check["known"] is False
+    assert "not set" in R.critical_text(check, 50)
+
+
+def test_coverage_text():
+    _, base, _, _ = analyse("detailed", {}, profile=dict(PROFILE, fc="No"))
+    cov = R.coverage("detailed", QUESTIONS, base)
+    assert cov["applicable"] + cov["na"] == 180
+    assert R.coverage_text("detailed", cov) == f"Scored on {cov['applicable']} applicable parameters; {cov['na']} are not applicable."
+    assert R.coverage_text("first", {"applicable": 10, "na": 0}) == "Scored on 10 questions."
+
+
+def test_backed_by_details_detailed_only():
+    q = _expiring_question()
+    expired = {f["key"]: ("2020-01-01" if f["type"] in ("e", "eo") else "2024-01-01" if f["type"] in ("d", "f") else "ABC")
+               for f in q["fields"]}
+    s, base, _, _ = analyse("detailed", {q["id"]: {"status": "A", "info": expired}, "C04": {"status": "A", "info": {}}})
+    b = R.backed_by_details("detailed", QUESTIONS, s, base)
+    assert b["claimed"] == 2 and b["backed"] == 0
+    s, base, _, _ = analyse("quick", {})
+    assert R.backed_by_details("quick", QUICK, s, base) is None
+
+
+# ---------- Written finding ----------
+
+def _finding(form, answers, questions=None):
+    s, base, gaps, issues = analyse(form, answers, questions)
+    qs = questions or {"first": FIRST_LOOK, "quick": QUICK, "detailed": QUESTIONS}[form]
+    route = R.route_to_target(form, qs, s, gaps, set())
+    ok = R.project(form, qs, s, gaps, route)[0]["raw"] + scoring.EPS >= R.TARGET
+    return R.finding(form, base, R.areas(form, base), issues, len(route) if ok else None, qs)
+
+
+def test_finding_example_first_look():
+    text = _finding("first", first_look({"S01", "S02", "S03", "S04", "S05"}))
+    assert text[0] == "You meet 5 of 10 items, a score of 50% (below 75%)."
+    assert text[1] == "Your website is your stronger area, and social media needs the most work."
+    assert text[-1] == "Four more items would take you to 90%."
+    assert 3 <= len(text) <= 4
+
+
+def test_finding_no_gaps():
+    text = _finding("first", first_look({q["id"] for q in FIRST_LOOK}))
+    assert text[0] == "You meet all 10 items, a score of 100%."
+    assert "Every area is fully met." in text
+    assert text[-1].startswith("There is nothing left to fix")
+    assert "issue" not in " ".join(text)
+
+
+def test_finding_everything_missing():
+    text = _finding("first", first_look(set()))
+    assert text[0] == "You do not meet any of the 10 items yet, so your score is 0%."
+    assert text[1] == "No area has anything in place yet."
+    assert "holds back 6 other items" in text[2]
+    assert text[-1].endswith("would take you to 90%.")
+    text = _finding("quick", {q["id"]: {"status": "N"} for q in QUICK})
+    assert text[0] == "You do not meet any of the 40 parameters yet, so your score is 0%."
+
+
+def test_finding_ties_and_equal_areas():
+    # Two modules at 100%, the rest lower and tied at the bottom
+    answers = {q["id"]: {"status": "A" if q["module"] in ("C", "F") else "N"} for q in QUICK}
+    text = _finding("quick", answers)
+    assert "Compliance and Finance & Accounting are your strongest areas (100%)" in text[1]
+    assert "need the most work (0%)" in text[1]
+    # Every area equal (module sizes differ, so this is set up directly)
+    areas = [{"id": m, "name": m, "met": 1, "applicable": 2, "raw": 50.0, "percent": 50.0} for m in "CFG"]
+    text = R.finding("quick", {"raw": 50.0}, areas, [], None, QUICK)
+    assert text[1] == "All your areas score the same, 50%."
+    # A tie at the bottom only
+    areas[0] = dict(areas[0], met=2, raw=100.0)
+    text = R.finding("quick", {"raw": 66.6}, areas, [], None, QUICK)
+    assert text[1] == "C is your strongest area (100%), and F and G need the most work (50%)."
+
+
+def test_finding_without_priorities_is_honest_about_order():
+    text = _finding("quick", {q["id"]: {"status": "N"} for q in QUICK})
+    assert "With no priorities set yet, the issue worth the most marks is" in text[2]
+    qs = with_priorities(QUICK, {"C04": "Critical"})
+    text = _finding("quick", {q["id"]: {"status": "N"} for q in QUICK}, qs)
+    assert text[2].startswith("The most important issue is C04")
+
+
+# ---------- Readiness by purpose ----------
+
+def test_readiness_shows_only_approved_rows_and_hides_foreign_funding():
+    rows = [{"id": "C04", "purpose": "CSR funding", "reason": "", "approved": True},
+            {"id": "C05", "purpose": "CSR funding", "reason": "", "approved": True},
+            {"id": "C10", "purpose": "CSR funding", "reason": "", "approved": False},
+            {"id": "C11", "purpose": "Foreign funding", "reason": "", "approved": True},
+            {"id": "F06", "purpose": "Individual donors", "reason": "", "approved": False}]
+    _, base, _, _ = analyse("detailed", {"C04": {"status": "A", "info": {}}, "C05": {"status": "N"}})
+    out = R.readiness("detailed", QUESTIONS, base, PROFILE, rows)
+    assert [p["purpose"] for p in out] == ["CSR funding", "Foreign funding"]  # donors: no approved rows
+    csr = out[0]
+    assert (csr["in_place"], csr["total"], csr["open"]) == (0, 2, ["C04", "C05"])  # C04 has no details: scores 0
+    out = R.readiness("detailed", QUESTIONS, base, dict(PROFILE, fc="No"), rows)
+    assert [p["purpose"] for p in out] == ["CSR funding"]
+    assert R.readiness("first", FIRST_LOOK, base, PROFILE, rows) == []
+
+
+def test_readiness_map_file_is_drafted_unapproved():
+    rows = R.load_readiness()
+    assert rows, "readiness_map.csv is missing"
+    assert {r["purpose"] for r in rows} == set(R.PURPOSES)
+    assert not any(r["approved"] for r in rows)
+    ids = {q["id"] for q in QUESTIONS}
+    assert all(r["id"] in ids for r in rows)
+
+
+# ---------- Projection, plan, CSV, report ----------
+
+def test_projection_leaves_stored_answers_and_score_unchanged():
+    answers = {"C05": {"status": "N", "info": {}}, "C29": {"status": "N"}, "L03": {"status": "D"}}
+    before = copy.deepcopy(answers)
+    s, base, gaps, _ = analyse("detailed", answers)
+    R.project("detailed", QUESTIONS, s, gaps, {g["id"] for g in gaps})
+    R.route_to_target("detailed", QUESTIONS, s, gaps, set())
+    assert answers == before
+    assert R.run("detailed", QUESTIONS, s)["raw"] == base["raw"]
+
+
+def test_route_to_ninety_stops_at_ninety():
+    s, _, gaps, _ = analyse("quick", {q["id"]: {"status": "N"} for q in QUICK})
+    chosen = R.route_to_target("quick", QUICK, s, gaps, set())
+    result, kept, _ = R.project("quick", QUICK, s, gaps, chosen)
+    assert result["raw"] + scoring.EPS >= 90
+    assert kept == chosen
+    # one fewer tick would not reach 90
+    last = max(chosen, key=lambda i: [g["id"] for g in sorted(gaps, key=R.gap_order)].index(i))
+    assert R.project("quick", QUICK, s, gaps, chosen - {last})[0]["raw"] < 90
+
+
+def test_score_89_96_shows_89_9_in_middle_band():
+    assert R.pct(89.96) == "89.9%"
+    assert scoring.band(89.96) == "mid"
+    assert R.marks_needed(89.96) == 0.1
+
+
+def test_quarters_from_submission_date():
+    q = R.quarters(date(2026, 12, 23))
+    assert q[0] == (date(2026, 12, 23), date(2027, 3, 22))
+    assert q[3][1] == date(2027, 12, 22)
+
+
+def test_default_quarters_by_priority():
+    assert [R.default_quarter({"priority": p}) for p in ["Critical", "High", "Medium", "Low", None]] == [1, 2, 3, 4, 0]
+
+
+def test_csv_cells_cannot_run_as_formulas():
+    assert R.csv_safe("=SUM(A1)") == "'=SUM(A1)"
+    assert R.csv_safe("-5") == "'-5"
+    assert R.csv_safe("@x") == "'@x"
+    assert R.csv_safe("C04") == "C04"
+    assert R.csv_safe(1.5) == 1.5
+
+
+def test_report_escapes_user_text():
+    _, base, gaps, issues = analyse("first", first_look({"S01"}))
+    html = R.report_html({
+        "org": "<script>alert(1)</script> & Co", "form_name": "First look", "submitted": date(2026, 12, 23),
+        "score": base["raw"], "band": base["band"], "finding": ["One <b>sentence</b>."], "coverage": "Scored on 10 questions.",
+        "critical": "x", "backed": "", "areas": R.areas("first", base),
+        "issues": [{"label": i["id"], "text": i["text"], "priority": None, "action": "", "holds_back": i["holds_back"]} for i in issues],
+        "plan": None, "invite": "Take the Quick diagnostic",
+    })
+    assert "<script>" not in html and "&lt;script&gt;" in html
+    assert "<b>sentence</b>" not in html
+    assert "@page" in html and "A4" in html
+    assert not re.search(r"\b(green|amber|red|yellow|traffic)\b", html, re.I)
+
+
+def test_question_bank_overlay(tmp_path, monkeypatch):
+    bank = tmp_path / "question_bank.json"
+    bank.write_text('[{"id": "C04", "priority": "critical", "evidence": "12AB order", "step": "Apply on the portal"}]',
+                    encoding="utf-8")
+    monkeypatch.setattr(R, "BANK_FILE", bank)
+    qs = R.with_guidance(QUESTIONS)
+    c04 = next(q for q in qs if q["id"] == "C04")
+    assert R.priority(c04) == "Critical"
+    assert c04["evidence"] == "12AB order"
+    assert c04["meaning"]  # kept from questions.py when the bank has none
+    assert "priority" not in next(q for q in QUESTIONS if q["id"] == "C04")  # originals untouched
+
+
+def test_every_gap_has_a_fix_summary():
+    answers = {"C05": {"status": "N"}, "C06": {"status": "A", "info": {}}, "C01": {"status": "D"},
+               "C10": {"status": "A", "info": {}}}
+    _, _, gaps, _ = analyse("detailed", answers)
+    by = {g["id"]: g["fix"] for g in gaps}
+    assert all(g["fix"]["headline"] for g in gaps)
+    assert by["C05"]["headline"] == "Not in place yet."
+    assert any(x.startswith("Keep ready as proof:") for x in by["C05"]["steps"])
+    assert by["C06"]["headline"] == "Counts only once C05 is met."
+    assert not any("mark it Available" in x for x in by["C06"]["steps"])  # already marked Available
+    assert by["C01"]["headline"] == "Already applied for or in draft."
+    assert by["C10"]["headline"] == "Marked Available, but key details are missing or wrong."
+    assert any("is not entered" in x for x in by["C10"]["steps"])
+    _, _, gaps, _ = analyse("first", first_look(set()))
+    assert all(g["fix"]["steps"] for g in gaps)
+    assert "Fix question 1 first." in next(g for g in gaps if g["id"] == "S03")["fix"]["steps"]
+
+
+def test_csv_has_how_to_fix():
+    _, base, gaps, issues = analyse("first", first_look({"S01"}))
+    rows = R.csv_rows("first", issues, gaps, {"web": "Website", "social": "Social media"})
+    assert rows and all(r["How to fix"] for r in rows)
