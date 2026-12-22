@@ -14,17 +14,42 @@ ROOT = Path(__file__).resolve().parent
 load_dotenv(ROOT / ".env")
 
 
+# Other spellings people use in the Secrets box (e.g. Streamlit's [connections.mysql] style) -> our names
+_ALIASES = {"HOST": "MYSQL_HOST", "PORT": "MYSQL_PORT", "DATABASE": "MYSQL_DATABASE", "DB": "MYSQL_DATABASE",
+            "USER": "MYSQL_USER", "USERNAME": "MYSQL_USER", "PASSWORD": "MYSQL_PASSWORD"}
+_secrets_note = ""  # what was found in st.secrets, shown when settings are missing (names only, never values)
+_NO_SECRETS = ("No secrets found. If you added some, check the format: each line like "
+               'MYSQL_HOST = "value", with text in double quotes.')
+
+
 def _load_streamlit_secrets() -> None:
     """On Streamlit Community Cloud there is no .env: settings come from the app's Secrets box
-    (st.secrets). Copy its top-level values into the environment so os.getenv finds them.
+    (st.secrets). Copy them into the environment so os.getenv finds them. Accepts top-level keys
+    (MYSQL_HOST = "...") and keys inside a section ([mysql] or [connections.mysql]), any case.
     A value already set (from .env or the real environment) wins."""
+    global _secrets_note
     try:
         import streamlit as st
-        for key, value in st.secrets.items():
-            if isinstance(value, (str, int, float)) and not os.getenv(key):
-                os.environ[key] = str(value)
-    except Exception:  # noqa: BLE001 - no secrets file locally is normal
-        pass
+        found: list[str] = []
+
+        def take(prefix: str, mapping) -> None:
+            for key, value in mapping.items():
+                if hasattr(value, "items"):  # a [section]
+                    take(f"{prefix}{key}.", value)
+                    continue
+                found.append(prefix + key)
+                name = key.upper()
+                name = _ALIASES.get(name, name)
+                if isinstance(value, (str, int, float)) and not os.getenv(name):
+                    os.environ[name] = str(value).strip()
+
+        take("", st.secrets)
+        _secrets_note = (f"Secrets found: {', '.join(found)}." if found else _NO_SECRETS)
+    except FileNotFoundError:
+        _secrets_note = _NO_SECRETS
+    except Exception as e:  # noqa: BLE001 - e.g. the Secrets text is not valid TOML
+        _secrets_note = (f"The Secrets could not be read ({type(e).__name__}). Check the format: "
+                         'each line like MYSQL_HOST = "value", text in double quotes.')
 
 
 _load_streamlit_secrets()
@@ -43,7 +68,8 @@ def config_problem() -> str | None:
     missing = [k for k in ("MYSQL_HOST", "MYSQL_DATABASE", "MYSQL_USER") if not os.getenv(k)]
     if missing:
         return ("Missing " + ", ".join(missing) + ". Locally: copy .env.example to .env and fill them in. "
-                "On Streamlit Community Cloud: add them under the app's Settings → Secrets. Then restart the app.")
+                "On Streamlit Community Cloud: add them under the app's Settings → Secrets. Then restart the app. "
+                + _secrets_note)
     return None
 
 
