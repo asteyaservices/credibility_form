@@ -32,13 +32,15 @@ _CSS = """<style>
       radial-gradient(55% 55% at 100% 0%, #efeafd 0%, rgba(239,234,253,0) 70%),
       #f8f7fd;
   }
-  [data-testid="stHeader"] { background: transparent; }
+  /* No frosted header here: it sits above the brand bar and would blur it */
+  [data-testid="stHeader"] { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
+    border-bottom: 0; }
   [data-testid="stMainBlockContainer"] { padding-top: 5.6rem; padding-bottom: 1.5rem; max-width: 1440px; }
 
   /* Fixed brand bar */
   .ah-bar { position: fixed; top: 0; left: 0; right: 0; height: 84px; z-index: 999989;
-    display: flex; align-items: center; justify-content: space-between; padding: 0 84px 0 56px;
-    background: transparent; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+    display: flex; align-items: center; justify-content: space-between; padding: 0 190px 0 56px;
+    background: rgba(248,247,253,.82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
   .ah-brand { display: flex; align-items: center; gap: 14px; }
   .ah-brand img { width: 50px; height: 50px; }
   .ah-b1 { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 1.45rem; color: #1c1a3a; line-height: 1.1; }
@@ -47,7 +49,7 @@ _CSS = """<style>
   .ah-tag i { display: inline-block; width: 34px; height: 1.5px; background: #452fa3; }
 
   /* Hero */
-  .ah { padding: 0 12px 0 8px; }
+  .ah { padding: 18px 12px 0 8px; }
   .ah-eyebrow { font-size: .74rem; letter-spacing: .32em; color: #8a84b3; font-weight: 500; }
   .ah-eyebrow b { font-weight: 500; margin: 0 .9em; }
   .ah h1 { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; color: #1c1a3a;
@@ -82,8 +84,27 @@ _CSS = """<style>
     box-shadow: 0 10px 24px rgba(69,47,163,.25); }
   .st-key-auth_card [data-testid="stBaseButton-primaryFormSubmit"]:hover { filter: brightness(1.07); }
 
-  /* "Already have an account? Sign in" with a line on each side */
-  .st-key-auth_switch::before, .st-key-auth_switch::after { content: ""; width: 40px; height: 1px; background: #e0dbf2; }
+  /* Hide Streamlit's "Press Enter to submit form" hint and character counter (Enter still submits) */
+  .st-key-auth_card [data-testid="InputInstructions"] { display: none; }
+
+  /* "Already have an account? Sign in" under the card title */
+  .st-key-auth_switch p { font-size: .98rem; }
+  .st-key-auth_switch a p, .st-key-auth_switch a span { color: #452fa3; font-weight: 600; }
+
+  /* Sign in / Create account button fixed in the top bar */
+  .st-key-auth_topnav { position: fixed; top: 22px; right: 48px; z-index: 999991; width: auto !important; }
+  .st-key-auth_topnav a { background: #fff; border: 1px solid #d6cff2; border-radius: 10px; padding: 6px 16px;
+    box-shadow: 0 4px 12px rgba(69,47,163,.08); }
+  .st-key-auth_topnav a:hover { border-color: #452fa3; }
+  .st-key-auth_topnav a p, .st-key-auth_topnav a span { color: #452fa3; font-weight: 600; }
+
+  /* Validation: red message under a field, and a summary above the button */
+  .ah-err { display: flex; gap: 6px; align-items: flex-start; color: #c62f3a; font-size: .84rem; line-height: 1.35;
+    margin-top: -8px; }
+  .ah-err span { font-family: 'Material Symbols Rounded'; font-size: 17px; line-height: 1.1; }
+  .ah-sum { display: flex; gap: 10px; align-items: center; background: #fff1f2; border: 1px solid #f6c3c9; color: #a01c2c;
+    border-radius: 10px; padding: 10px 14px; font-size: .9rem; }
+  .ah-sum span { font-family: 'Material Symbols Rounded'; font-size: 20px; }
 
   .ah-note { display: flex; gap: 16px; align-items: center; background: #f5f3fd; border-radius: 14px; padding: 16px 20px; }
   .ah-note span { font-family: 'Material Symbols Rounded'; font-size: 30px; color: #452fa3; line-height: 1; }
@@ -93,11 +114,39 @@ _CSS = """<style>
   .ah-foot { display: flex; align-items: center; justify-content: center; gap: 22px; color: #6b6890; font-size: .82rem; margin-top: 10px; }
   .ah-foot i { width: 44px; height: 1px; background: #d9d3ef; }
 
+  /* Short laptop screens: tighter card so the button and messages stay in view */
+  @media (max-height: 720px) {
+    [data-testid="stMainBlockContainer"] { padding-top: 5rem; }
+    .st-key-auth_card { padding: 1.4rem 2.2rem 1.4rem; }
+    .ah-ct { font-size: 1.55rem; }
+    .st-key-auth_card [data-testid="stTextInputRootElement"] { min-height: 42px; }
+    .st-key-auth_card [data-testid="stBaseButton-primaryFormSubmit"] { min-height: 46px; }
+  }
+
   @media (max-width: 1100px) {
     .ah { padding: 0; }
     .ah-tiles { grid-template-columns: 1fr; }
     .ah-art, .ah-tag { display: none; }
     .ah-bar { padding: 0 64px 0 20px; }
+    .st-key-auth_topnav { right: 16px; }
+  }
+
+  /* Phones: short hero so the form is close to the top; tiles and tagline hidden */
+  @media (max-width: 640px) {
+    [data-testid="stMainBlockContainer"] { padding: 4.6rem 1rem 1rem; }
+    .ah-bar { height: 64px; padding: 0 170px 0 16px; }
+    .ah-brand { gap: 10px; }
+    .ah-brand img { width: 36px; height: 36px; }
+    .ah-b1 { font-size: 1.05rem; }
+    .ah-b2 { display: none; }
+    .st-key-auth_topnav { top: 13px; right: 12px; }
+    .ah-eyebrow { display: none; }
+    .ah h1 { font-size: 1.75rem; margin: 4px 0 8px; }
+    .ah h1 br { display: none; }
+    .ah-lead { font-size: .95rem; margin-bottom: 4px; }
+    .ah-lead br, .ah-tiles { display: none; }
+    .st-key-auth_card { padding: 1.4rem 1.2rem 1.2rem; border-radius: 18px; }
+    .ah-ct { font-size: 1.5rem; }
   }
 </style>"""
 
@@ -164,16 +213,50 @@ def hero() -> None:
         for icon, name, size, about in TILES)
     st.html(f"""<div class="ah">
       <div class="ah-eyebrow">TRUST<b>·</b>TRANSPARENCY<b>·</b>IMPACT</div>
-      <h1>Check how credible<br>your NGO looks,<br><span>on paper and online.</span></h1>
-      <p class="ah-lead">Register once, then use any of the three forms.<br>
+      <h1>Check how credible <br>your NGO looks, <br><span>on paper and online.</span></h1>
+      <p class="ah-lead">Register once, then use any of the three forms. <br>
         You see your score and gaps as soon as you submit.</p>
       <div class="ah-tiles">{tiles}</div>
       <div class="ah-art"><img src="{_art_data_uri()}" alt=""></div>
     </div>""")
 
 
-def card_heading(title: str, subtitle: str) -> None:
-    st.html(f'<div class="ah-ct">{title}</div><div class="ah-cs">{subtitle}</div>')
+def top_link(page: str, label: str, icon: str) -> None:
+    """Sign in / Create account button, fixed in the top bar so it is always in view."""
+    with st.container(key="auth_topnav"):
+        st.page_link(page, label=label, icon=icon)
+
+
+def card_heading(title: str, prompt: str, page: str, link_label: str) -> None:
+    """Card title with the switch link right under it ("Already have an account? Sign in")."""
+    st.html(f'<div class="ah-ct">{title}</div>')
+    with st.container(key="auth_switch", horizontal=True, vertical_alignment="center", gap="small"):
+        st.caption(prompt, width="content")
+        st.page_link(page, label=link_label, icon=":material/arrow_forward:", icon_position="right")
+
+
+def field_error(message: str | None) -> None:
+    """Red message under a field (nothing when message is empty)."""
+    if message:
+        st.html(f'<div class="ah-err" role="alert"><span>error</span>{message}</div>')
+
+
+def error_summary(count: int) -> None:
+    if count:
+        text = "Please fix the field marked in red." if count == 1 else f"Please fix the {count} fields marked in red."
+        st.html(f'<div class="ah-sum" role="alert"><span>error</span>{text}</div>')
+
+
+def mark_invalid(keys: list[str]) -> None:
+    """Red outline on the widgets with these keys (Streamlit adds class st-key-<key> to each)."""
+    if not keys:
+        return
+    inputs = ", ".join(f'.st-key-{k} [data-testid="stTextInputRootElement"]' for k in keys)
+    boxes = ", ".join(f".st-key-{k}" for k in keys if k.endswith("consent"))
+    css = f"{inputs} {{ border-color: #dc3c3d !important; box-shadow: 0 0 0 3px rgba(220,60,61,.12); }}"
+    if boxes:
+        css += f" {boxes} {{ background: #fff1f2; border: 1px solid #f6b3bc; border-radius: 10px; padding: 8px 10px; }}"
+    st.html(f"<style>{css}</style>")
 
 
 def privacy_note() -> None:

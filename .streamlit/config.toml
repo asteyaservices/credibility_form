@@ -2,7 +2,7 @@
 # One locked light theme.
 
 [client]
-toolbarMode = "viewer"   # hides Streamlit's Deploy / developer menu from NGO users
+toolbarMode = "minimal"  # no ⋮ menu (print, record screen, deploy...) for NGO users; ui.py also hides it
 
 [theme]
 base = "light"

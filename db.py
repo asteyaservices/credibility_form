@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import logging
 import os
+import queue
+import threading
+import time
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -83,33 +87,132 @@ def _connect():
         charset="utf8mb4",
         cursorclass=pymysql.cursors.DictCursor,
         autocommit=True,
+        connect_timeout=10,
     )
+
+
+# ---------- Connection pool ----------
+# Opening a MySQL connection costs several network round trips (TCP + handshake + login), which is
+# most of the wait when the database is far from the app server. Connections are kept and reused.
+# Each one is used by a single thread at a time (taken out of the pool while in use).
+_POOL_SIZE = 8
+_IDLE_CHECK_SECONDS = 30  # a connection idle longer than this is pinged before reuse
+_pool: queue.LifoQueue = queue.LifoQueue(maxsize=_POOL_SIZE)
+_BROKEN = (pymysql.err.OperationalError, pymysql.err.InterfaceError, OSError)
+log = logging.getLogger(__name__)
+
+
+def _close(conn) -> None:
+    try:
+        conn.close()
+    except Exception:  # noqa: BLE001 - already broken
+        pass
+
+
+def _acquire():
+    while True:
+        try:
+            conn, last_used = _pool.get_nowait()
+        except queue.Empty:
+            return _connect()
+        if time.monotonic() - last_used < _IDLE_CHECK_SECONDS:
+            return conn
+        try:
+            conn.ping(reconnect=False)  # dropped by the server or network while idle?
+            return conn
+        except Exception:  # noqa: BLE001
+            _close(conn)
+
+
+def _release(conn, broken: bool) -> None:
+    if broken:
+        _close(conn)
+        return
+    try:
+        _pool.put_nowait((conn, time.monotonic()))
+    except queue.Full:
+        _close(conn)
 
 
 @contextmanager
 def cursor():
-    """One short-lived connection per call: simple and safe across Streamlit sessions."""
-    conn = _connect()
+    """A pooled connection in autocommit mode. A connection that failed is closed, not reused."""
+    conn = _acquire()
+    broken = False
     try:
         with conn.cursor() as cur:
             yield cur
+    except _BROKEN:
+        broken = True
+        raise
     finally:
-        conn.close()
+        _release(conn, broken)
 
 
 @contextmanager
 def transaction():
-    conn = _connect()
+    conn = _acquire()
+    broken = False
     try:
         conn.begin()
         with conn.cursor() as cur:
             yield cur
         conn.commit()
-    except Exception:
-        conn.rollback()
+    except Exception as e:
+        broken = isinstance(e, _BROKEN)
+        if not broken:
+            conn.rollback()
         raise
     finally:
-        conn.close()
+        _release(conn, broken)
+
+
+# ---------- Background writer for autosave ----------
+# Each answer click used to wait for MySQL before the page could update. Saves now go into a queue
+# and one worker thread writes them in order (one worker, so two quick saves of the same answer
+# always land in the order they were made). flush() waits until everything queued is written;
+# call it before reading answers back (Submit). A failed write is kept per user and shown once.
+_writes: queue.Queue = queue.Queue()
+_write_errors: dict[int, str] = {}
+_writer_lock = threading.Lock()
+_writer_thread: threading.Thread | None = None
+
+
+def _writer() -> None:
+    while True:
+        user_id, fn, args = _writes.get()
+        try:
+            for attempt in (1, 2):  # one retry on a dropped connection
+                try:
+                    fn(*args)
+                    break
+                except _BROKEN:
+                    if attempt == 2:
+                        raise
+        except Exception as e:  # noqa: BLE001 - keep the worker alive, tell the user later
+            log.exception("Autosave failed")
+            _write_errors[user_id] = str(e)
+        finally:
+            _writes.task_done()
+
+
+def _queue_write(user_id: int, fn, *args) -> None:
+    global _writer_thread
+    with _writer_lock:
+        if _writer_thread is None or not _writer_thread.is_alive():
+            _writer_thread = threading.Thread(target=_writer, name="db-autosave", daemon=True)
+            _writer_thread.start()
+    _writes.put((user_id, fn, args))
+
+
+def flush() -> None:
+    """Wait until every queued autosave is written."""
+    _writes.join()
+
+
+def take_write_error(user_id: int) -> str | None:
+    """The last autosave error for this user, if any (cleared once read)."""
+    return _write_errors.pop(user_id, None)
 
 
 def ensure_schema() -> None:
@@ -206,6 +309,16 @@ def save_detail(user_id: int, form: str, qid: str, key: str, value: str) -> None
             "INSERT INTO answer_details (user_id, form, question_id, field_key, value) VALUES (%s, %s, %s, %s, %s) "
             "ON DUPLICATE KEY UPDATE value = VALUES(value)",
             (user_id, form, qid, key, value or None))
+
+
+def save_answer_later(user_id: int, form: str, qid: str, a: dict) -> None:
+    """Queue save_answer. Copies the values now, so later edits to `a` cannot change this save."""
+    snapshot = {"status": a.get("status"), "naReason": a.get("naReason"), "link": a.get("link")}
+    _queue_write(user_id, save_answer, user_id, form, qid, snapshot)
+
+
+def save_detail_later(user_id: int, form: str, qid: str, key: str, value: str) -> None:
+    _queue_write(user_id, save_detail, user_id, form, qid, key, value)
 
 
 def forms_started(user_id: int) -> set[str]:

@@ -1,21 +1,23 @@
-import altair as alt
+"""Score dashboard: title band with the overall score, module bars, actions, and the gaps by module."""
+
+from html import escape
+
 import pandas as pd
 import streamlit as st
 
-import db
 import scoring
 import ui
 from questions import FIRST_LOOK
 
 user = ui.user()
-subs = db.user_submissions(user["id"])  # newest first
+subs = ui.submissions()  # newest first
 submitted = [k for k in ui.FORMS if any(s["form"] == k for s in subs)]
 
 if not submitted:
-    st.title("Score dashboard")
-    st.info("You have not submitted a form yet. Your score appears here after you submit.",
-            icon=":material/info:")
-    if st.button("Go to my forms", type="primary"):
+    ui.page_header("Score dashboard", "No score yet",
+                   "Your score and the list of gaps appear here as soon as you submit a form.")
+    st.space("small")
+    if st.button("Go to my forms", type="primary", icon=":material/arrow_forward:", icon_position="right"):
         st.switch_page("app_pages/home.py")
     st.stop()
 
@@ -28,55 +30,58 @@ st.session_state.form_choice = form
 
 history = [s for s in subs if s["form"] == form]
 sub = history[0]
-mods = db.submission_modules(sub["id"])
-gaps = db.submission_gaps(sub["id"])
+mods, gaps = ui.submission_detail(sub["id"])
 overall = float(sub["overall"])
-band_label, band_color, _ = ui.BAND[sub["band"]]
-
-st.title(f"{ui.FORMS[form]['name']} result")
-st.caption(f"{user['org_name']}, submitted {sub['submitted_at'].strftime('%d %b %Y, %H:%M')}")
-
-# ---------- Score: big number left, module bars right (as in the preview) ----------
+band_label = ui.BAND[sub["band"]][0]
 prev = float(history[1]["overall"]) if len(history) > 1 else None
-score_col, mods_col = st.columns([1, 2.6], gap="large")
-with score_col:
-    ui.band_card("score_card", sub["band"])
-    with st.container(border=True, key="score_card"):
-        st.metric("Overall score", f"{overall:g}%", delta=None if prev is None else round(overall - prev, 1),
-                  delta_description="since last time" if prev is not None else None)
-        st.markdown(f"**{band_label}**")
-        st.caption(f"{len(gaps)} gap{'s' if len(gaps) != 1 else ''} in {sub['questions']} parameters")
 
-with mods_col:
-    if mods:
-        df = pd.DataFrame([{
-            "Module": m["module_name"],
-            "Score": None if m["percent"] is None else float(m["percent"]),
-            "Met": f"{m['met']} of {m['applicable']}",
-            "Band": "NA" if m["percent"] is None else ui.BAND[scoring.band(float(m["percent"]))][0],
-        } for m in mods])
-        colors = alt.Scale(domain=[v[0] for v in ui.BAND.values()], range=[v[2] for v in ui.BAND.values()])
-        bars = alt.Chart(df.dropna(subset=["Score"])).encode(
-            x=alt.X("Score:Q", scale=alt.Scale(domain=[0, 100]), title=None, axis=alt.Axis(labels=False, ticks=False)),
-            y=alt.Y("Module:N", sort=list(df["Module"]), title=None, axis=alt.Axis(labelLimit=220)),
-            tooltip=["Module", "Score", "Met"])
-        track = alt.Chart(df.dropna(subset=["Score"])).mark_bar(color="#dfe3ec", cornerRadius=4, size=14).encode(
-            x=alt.datum(100), y=alt.Y("Module:N", sort=list(df["Module"])))
-        fill = bars.mark_bar(cornerRadius=4, size=14).encode(
-            color=alt.Color("Band:N", scale=colors, legend=alt.Legend(orient="bottom", title=None)))
-        labels = bars.mark_text(align="left", dx=6, fontWeight=600).encode(text=alt.Text("Score:Q", format=".1f"))
-        st.altair_chart(alt.layer(track, fill, labels).properties(height=34 * len(df)),
-                        alt="Score of each module, from 0 to 100 percent, coloured by band")
-        na = df[df["Score"].isna()]["Module"].tolist()
-        if na:
-            st.caption("Not applicable to you: " + ", ".join(na))
-    else:
-        st.markdown(f"### You answered Yes to {sub['questions'] - len(gaps)} of {sub['questions']} questions.")
-        st.markdown(":green-badge[90% or above] :orange-badge[75% to 89.9%] :red-badge[Below 75%]")
+st.html("""<style>
+  .rs-score { min-width: 300px; }
+  .rs-score b { font-size: 2.6rem !important; letter-spacing: -0.02em; }
+  .rs-delta { font-size: .8rem; font-weight: 600; margin-left: 6px; }
+  .rs-delta.up { color: #0b6b22; } .rs-delta.down { color: #a01c2c; }
+  .rs-row { display: grid; grid-template-columns: 34px minmax(140px, 1.2fr) 3fr 56px; gap: 14px; align-items: center;
+    padding: 10px 4px; border-bottom: 1px solid #f2f0f9; }
+  .rs-row:last-child { border-bottom: 0; }
+  .rs-ic { width: 34px; height: 34px; border-radius: 10px; background: #efeafd; color: #452fa3;
+    display: flex; align-items: center; justify-content: center; font-family: 'Material Symbols Rounded'; font-size: 19px; }
+  .rs-name { font-weight: 600; color: #1c1a3a; font-size: .94rem; line-height: 1.3; }
+  .rs-name small { display: block; font-weight: 400; color: #6b6890; font-size: .78rem; }
+  .rs-track { height: 10px; border-radius: 99px; background: #eeeaf8; overflow: hidden; }
+  .rs-track i { display: block; height: 100%; border-radius: 99px; }
+  .rs-val { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; color: #1c1a3a; text-align: right; }
+  .rs-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .8rem; color: #5d5a77; margin-top: 10px; }
+  .rs-legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px;
+    margin-right: 6px; background: var(--c); }
+  .gp { display: grid; grid-template-columns: 64px 1fr; gap: 14px; padding: 14px 2px; border-bottom: 1px solid #f2f0f9; }
+  .gp:last-child { border-bottom: 0; }
+  .gp-code { font-size: .74rem; font-weight: 700; letter-spacing: .05em; color: #452fa3; background: #efeafd;
+    border-radius: 6px; padding: 3px 8px; height: fit-content; text-align: center; }
+  .gp-text { color: #1c1a3a; font-size: .95rem; line-height: 1.5; }
+  .gp-why { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: .78rem; font-weight: 600;
+    border-radius: 999px; padding: 2px 10px; background: #f1eff8; color: #5d5a77; }
+  .gp-why.proof { background: #fff1c7; color: #7a5300; }
+  @media (max-width: 700px) { .rs-row { grid-template-columns: 34px 1fr 60px; row-gap: 8px; }
+    .rs-ic { grid-row: 1 / 3; } .rs-name, .rs-val { grid-row: 1; } .rs-track { grid-column: 2 / 4; grid-row: 2; }
+    .gp { grid-template-columns: 1fr; gap: 6px; } .gp-code { width: fit-content; } }
+</style>""")
+
+# ---------- Title band with the overall score ----------
+delta = ""
+if prev is not None:
+    d = round(overall - prev, 1)
+    delta = f'<span class="rs-delta {"up" if d >= 0 else "down"}">{"▲" if d >= 0 else "▼"} {abs(d):g} since last time</span>'
+ui.page_header(
+    f"Score dashboard · submitted {sub['submitted_at']:%d %b %Y, %H:%M}", f"{ui.FORMS[form]['name']} result",
+    user["org_name"],
+    f'<div class="pg-stat rs-score"><span>Overall score</span><b>{overall:g}%</b>'
+    f'<span class="pg-pill {sub["band"]}">{escape(band_label)}</span>{delta}</div>'
+    f'<div class="pg-stat"><span>Gaps found</span><b>{len(gaps)}</b><span>in {sub["questions"]} parameters</span></div>')
 
 # ---------- Actions ----------
 gaps_df = pd.DataFrame([{"Parameter": g["question_id"], "Module": ui.MODULE_NAME.get(g["module_id"] or "", ""),
                          "Text": ui.QUESTION_TEXT.get(g["question_id"], ""), "Reason": g["reason"]} for g in gaps])
+st.space("small")
 with st.container(horizontal=True):
     if st.button("Update answers", type="primary", icon=":material/edit_note:"):
         st.session_state.form_choice = form
@@ -85,34 +90,59 @@ with st.container(horizontal=True):
         st.download_button("Download gaps (CSV)", gaps_df.to_csv(index=False).encode("utf-8-sig"),
                            file_name=f"{form}_gaps.csv", mime="text/csv", icon=":material/download:")
 
-# ---------- Gaps: one card per module, one row per gap ----------
-st.space("small")
-st.header(f"{len(gaps)} gap{'s' if len(gaps) != 1 else ''}" if gaps else "No gaps found")
-proof = sum(1 for g in gaps if g["proof_failed"])
-if proof:
-    st.caption(f"{proof} of these {'was' if proof == 1 else 'were'} marked Available, but the key information is "
-               "missing, expired or does not match the parameter. Correct it and submit again to get the marks.")
+# ---------- Score by module ----------
+if mods:
+    rows, na = [], []
+    for m in mods:
+        if m["percent"] is None:
+            na.append(m["module_name"])
+            continue
+        p = float(m["percent"])
+        color = ui.BAND[scoring.band(p)][2]
+        icon = ui.MODULE_ICON.get(m["module_id"], ":material/circle:").removeprefix(":material/").removesuffix(":")
+        rows.append(f'<div class="rs-row"><div class="rs-ic">{icon}</div>'
+                    f'<div class="rs-name">{escape(m["module_name"])}<small>{m["met"]} of {m["applicable"]} met</small></div>'
+                    f'<div class="rs-track"><i style="width:{p:g}%;background:{color}"></i></div>'
+                    f'<div class="rs-val">{p:.1f}%</div></div>')
+    legend = "".join(f'<span style="--c:{c}">{escape(lbl)}</span>' for lbl, _, c in ui.BAND.values())
+    with st.container(border=True, key="card_modules"):
+        ui.section_title(":material/bar_chart:", "Score by module", f"{len(rows)} modules")
+        st.html("".join(rows) + f'<div class="rs-legend">{legend}</div>')
+        if na:
+            st.caption("Not applicable to you: " + ", ".join(na))
 
+# ---------- Gaps: one card per module ----------
+st.space("small")
+if not gaps:
+    st.success("No gaps found. Every parameter you answered is met.", icon=":material/verified:")
+proof = sum(1 for g in gaps if g["proof_failed"])
 first_no = {q["id"]: i + 1 for i, q in enumerate(FIRST_LOOK)}
 groups = [("", gaps)] if form == "first" else [
     (m["module_id"], [g for g in gaps if g["module_id"] == m["module_id"]]) for m in mods]
 for mod_id, items in groups:
     if not items:
         continue
-    if mod_id:
-        st.subheader(f"{ui.MODULE_NAME[mod_id]} · {len(items)}", icon=ui.MODULE_ICON[mod_id])
-    with st.container(border=True, gap="medium", key=f"card_gaps_{mod_id or 'first'}"):
+    with st.container(border=True, key=f"card_gaps_{mod_id or 'first'}"):
+        if mod_id:
+            ui.section_title(ui.MODULE_ICON[mod_id], ui.MODULE_NAME[mod_id],
+                             f"{len(items)} gap{'s' if len(items) != 1 else ''}")
+        else:
+            ui.section_title(":material/flag:", "Gaps to fix", f"{len(items)} of {sub['questions']}")
+        html = []
         for g in items:
             ref = f"Q{first_no[g['question_id']]}" if form == "first" else g["question_id"]
-            code, text = st.columns([1, 11], vertical_alignment="top")
-            code.caption(ref)
-            with text:
-                st.markdown(ui.md(ui.QUESTION_TEXT.get(g["question_id"], g["question_id"])))
-                if g["reason"]:
-                    st.caption(g["reason"])
+            why = (f'<span class="gp-why{" proof" if g["proof_failed"] else ""}">{escape(g["reason"])}</span>'
+                   if g["reason"] else "")
+            html.append(f'<div class="gp"><span class="gp-code">{escape(ref)}</span><div>'
+                        f'<div class="gp-text">{escape(ui.QUESTION_TEXT.get(g["question_id"], g["question_id"]))}</div>'
+                        f'{why}</div></div>')
+        st.html("".join(html))
+if proof:
+    st.caption(f"{proof} gap{'s were' if proof != 1 else ' was'} marked Available, but the key information is missing, "
+               "expired or does not match the parameter (shown in amber). Correct it and submit again to get the marks.")
 
 if len(history) > 1:
-    with st.expander(f"Past submissions ({len(history)})"):
+    with st.expander(f"Past submissions ({len(history)})", icon=":material/history:"):
         st.dataframe(pd.DataFrame([{"Submitted": s["submitted_at"], "Score (%)": float(s["overall"]),
                                     "Gaps": s["gaps_count"]} for s in history]),
                      hide_index=True, alt="Past submissions of this form with score and number of gaps")

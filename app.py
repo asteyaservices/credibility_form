@@ -33,10 +33,6 @@ st.session_state.setdefault("user", None)
 user = st.session_state.user
 
 
-def sign_out() -> None:
-    st.session_state.clear()
-
-
 if user is None:
     # Register is the landing page; Sign in is reached from its link. No top menu before sign-in.
     pages = [
@@ -66,8 +62,10 @@ ui.style()
 if user is not None:
     # Signed in: logo in Streamlit's fixed top bar. Register/Sign in draw their own fixed bar (auth_ui.py).
     st.logo(ui.LOGO, size="large")
-    with st.container(horizontal=True, horizontal_alignment="right", vertical_alignment="center"):
-        st.caption(f":material/apartment: {user['org_name']} · {user['email']}")
-        st.button("Sign out", icon=":material/logout:", on_click=sign_out, type="tertiary")
+    save_error = db.take_write_error(user["id"])
+    if save_error:
+        st.error(f"An answer could not be saved ({save_error}). Check your last change and try again.",
+                 icon=":material/error:")
+    ui.user_menu()  # name button fixed at the top right: org, email, Account, Sign out
 
 page.run()

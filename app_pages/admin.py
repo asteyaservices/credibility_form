@@ -9,8 +9,6 @@ if ui.user()["role"] != "admin":  # re-check on the server; the menu alone is no
     st.error("This page is for admins only.")
     st.stop()
 
-st.title("Admin")
-
 users = pd.DataFrame(db.admin_users())
 latest = pd.DataFrame(db.admin_latest_submissions())
 ngos = users[users["role"] == "ngo"] if not users.empty else users
@@ -20,14 +18,17 @@ def csv(df: pd.DataFrame) -> bytes:
     return df.to_csv(index=False).encode("utf-8-sig")  # BOM so Excel opens Indian-language text correctly
 
 
-# ---------- KPIs ----------
+# ---------- Title band with the KPIs ----------
 detailed = latest[latest["form"] == "detailed"] if not latest.empty else latest
-with st.container(horizontal=True):
-    st.metric("NGOs registered", len(ngos), border=True)
-    st.metric("NGOs that submitted", latest["user_id"].nunique() if not latest.empty else 0, border=True)
-    st.metric("Average detailed score", f"{detailed['overall'].astype(float).mean():.1f}%" if not detailed.empty else "–",
-              border=True)
-    st.metric("Detailed: 90% or above", int((detailed["band"] == "high").sum()) if not detailed.empty else 0, border=True)
+kpis = [
+    (len(ngos), "NGOs registered"),
+    (latest["user_id"].nunique() if not latest.empty else 0, "NGOs that submitted"),
+    (f"{detailed['overall'].astype(float).mean():.1f}%" if not detailed.empty else "–", "average detailed score"),
+    (int((detailed["band"] == "high").sum()) if not detailed.empty else 0, "detailed at 90% or above"),
+]
+ui.page_header("Admin", "All NGOs at a glance", "Latest submission of each NGO, common gaps, and exports.",
+               "".join(f'<div class="pg-stat"><b>{v}</b><span>{label}</span></div>' for v, label in kpis))
+st.space("small")
 
 overview, common, one = st.tabs(["All NGOs", "Common gaps", "One NGO"])
 

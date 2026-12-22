@@ -1,12 +1,13 @@
 """Shared UI helpers: form metadata, per-session answer store, question cards.
 
-Every change a user makes is written to MySQL straight away (in widget callbacks),
-so nothing is lost if they close the tab.
+Every change a user makes is queued for MySQL in its widget callback and written by a
+background worker within moments (db.save_*_later), so clicks do not wait for the database.
 """
 
 from __future__ import annotations
 
 from datetime import date
+from html import escape
 from pathlib import Path
 
 import streamlit as st
@@ -16,10 +17,13 @@ import scoring
 from questions import FIRST_LOOK, MODULES, QUESTIONS, QUICK_IDS
 
 FORMS = {
-    "first": {"name": "First look", "about": "10 questions on your website and social media."},
-    "quick": {"name": "Quick diagnostic", "about": "A shorter check: 40 key parameters across all 8 modules."},
+    "first": {"name": "First look", "about": "10 questions on your website and social media.",
+              "short": "A quick look at how your NGO appears online: website and social media."},
+    "quick": {"name": "Quick diagnostic", "about": "A shorter check: 40 key parameters across all 8 modules.",
+              "short": "Key checks across all 8 areas, from compliance to fundraising."},
     "detailed": {"name": "Detailed diagnostic",
-                 "about": "The full check. No uploads: you enter key details from each document, such as its number and date."},
+                 "about": "The full check. No uploads: you enter key details from each document, such as its number and date.",
+                 "short": "The full check. No uploads: you enter key details from each document."},
 }
 STATUS = {"A": "Available", "N": "Not Available", "D": "Applied/Draft", "X": "NA"}
 BAND = {"high": ("90% or above", "green", "#0AAC23"), "mid": ("75% to 89.9%", "orange", "#FBB315"),
@@ -56,12 +60,39 @@ def style() -> None:
     internal class names, so they survive Streamlit upgrades.
     """
     st.html("""<style>
-      [class*="st-key-card_"] {
+      /* No ⋮ menu (Print, Record screen, ...): Streamlit Cloud can add items even in "minimal" mode */
+      [data-testid="stMainMenu"] { display: none; }
+      /* Signed-in top bar: white with a hairline (Register/Sign in override this in auth_ui.py) */
+      [data-testid="stHeader"] { background: rgba(255,255,255,.88); backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid #ece8f8; }
+      /* Top menu shows only My forms, Score dashboard (and Admin). "Fill in" is opened from the form
+         cards on My forms, and Account sits in the name menu at the right, so their tabs are hidden.
+         The pages stay registered, so st.switch_page and page links to them still work. */
+      [data-testid="stTopNavLinkContainer"]:has(a[href$="/assessment"]),
+      [data-testid="stTopNavLinkContainer"]:has(a[href$="/account"]),
+      [data-testid="stSidebarNavLinkContainer"]:has(a[href$="/assessment"]),
+      [data-testid="stSidebarNavLinkContainer"]:has(a[href$="/account"]) { display: none; }
+      /* Phones: Streamlit moves the menu into a side panel opened by a ☰ button at the top right.
+         It sits just after the logo, so the logo gets smaller and the account menu shows only its icon. */
+      @media (max-width: 640px) {
+        [data-testid="stHeaderLogo"] { height: 30px !important; }  /* !important: base rules come later */
+        .st-key-user_menu { right: 16px !important; top: 12px !important; }
+        .st-key-user_menu button { padding: 2px 8px !important; }
+        .st-key-user_menu button [data-testid="stMarkdownContainer"] { display: none; }
+      }
+      /* Larger header logo so the 'NGO CREDIBILITY ASSESSMENT' line is readable */
+      [data-testid="stHeaderLogo"] { height: 40px; max-width: none; }
+      /* Account menu, fixed at the right end of the top bar */
+      .st-key-user_menu { position: fixed; top: 11px; right: 28px; z-index: 999991; width: auto !important; }
+      .st-key-user_menu button { border-radius: 999px; border: 1px solid #ddd6f3; background: #fff;
+        padding: 2px 14px 2px 10px; box-shadow: 0 2px 8px rgba(69,47,163,.06); }
+      .st-key-user_menu button:hover { border-color: #452fa3; }
+      [class*="st-key-card_"], [class*="st-key-q_"] {
         background: #ffffff;
         box-shadow: 0 1px 2px rgba(28,26,58,.04), 0 8px 24px rgba(69,47,163,.06);
       }
       [class*="st-key-card_form_"] {
-        border-radius: 18px;
+        border-radius: 18px; border: 1px solid #ece8f8; padding: 1.4rem 1.6rem 1.5rem;
         box-shadow: 0 2px 6px rgba(28,26,58,.05), 0 24px 56px rgba(69,47,163,.14);
       }
       .st-key-hero, .st-key-welcome {
@@ -78,7 +109,142 @@ def style() -> None:
         border-radius: 14px;
         padding: 0.5rem 0.8rem;
       }
+
+      /* ---- Page header band (Fill in, Score dashboard, Account, Admin) ---- */
+      .pg-band { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+        background: radial-gradient(120% 160% at 0% 0%, #ffffff 0%, #f1ecff 55%, #f8eefb 100%);
+        border: 1px solid #ebe5f9; border-radius: 22px; padding: 24px 30px; }
+      .pg-band > div:first-child { flex: 1 1 360px; min-width: 0; }
+      .pg-eyebrow { font-size: .72rem; letter-spacing: .26em; color: #7b72b8; font-weight: 600; text-transform: uppercase; }
+      .pg-band h1 { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 1.95rem; color: #1c1a3a;
+        letter-spacing: -0.02em; line-height: 1.15; margin: 6px 0 6px; padding: 0; }
+      .pg-band p { color: #5d5a77; margin: 0; font-size: .95rem; line-height: 1.5; }
+      .pg-stats { display: flex; gap: 12px; flex-wrap: wrap; }
+      .pg-stat { background: #fff; border: 1px solid #e8e2f8; border-radius: 16px; padding: 14px 20px; min-width: 150px;
+        box-shadow: 0 6px 18px rgba(69,47,163,.05); }
+      .pg-stat b { display: block; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.55rem; color: #2a1f7a; line-height: 1.2; }
+      .pg-stat span { font-size: .8rem; color: #6b6890; }
+      .pg-stat.wide { min-width: 280px; }
+      .pg-bar { height: 8px; border-radius: 99px; background: #eeeaf8; overflow: hidden; margin: 8px 0 6px; }
+      .pg-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #452fa3, #9b54cf); }
+      .pg-pill { display: inline-flex; align-items: center; gap: 4px; font-size: .76rem; font-weight: 600;
+        border-radius: 999px; padding: 3px 10px; }
+      .pg-pill i { font-style: normal; font-family: 'Material Symbols Rounded'; font-size: 15px; }
+      .pg-pill.high { background: #d7f5dc; color: #0b6b22; } .pg-pill.mid { background: #fff1c7; color: #7a5300; }
+      .pg-pill.low { background: #ffdde1; color: #a01c2c; } .pg-pill.na { background: #f1eff8; color: #5d5a77; }
+      .pg-h2 { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 1.25rem; color: #1c1a3a;
+        display: flex; align-items: center; gap: 10px; margin: 0; }
+      .pg-h2 i { font-style: normal; font-family: 'Material Symbols Rounded'; font-size: 22px; color: #452fa3;
+        width: 38px; height: 38px; border-radius: 12px; background: #efeafd; display: inline-flex;
+        align-items: center; justify-content: center; }
+      .pg-h2 small { font-family: Inter, sans-serif; font-weight: 500; font-size: .85rem; color: #6b6890; margin-left: auto; }
+      .pg-sub { font-size: .9rem; color: #5d5a77; margin: 2px 0 0; }
+
+      /* ---- Form picker (segmented control above the page header) ---- */
+      .st-key-form_pick button, .st-key-result_pick button { min-height: 40px; padding: 0 18px; }
+
+      /* ---- Question cards ---- */
+      [class*="st-key-q_"] { border-radius: 16px; }
+      .qc-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+      .qc-code { font-size: .74rem; font-weight: 700; letter-spacing: .05em; color: #452fa3; background: #efeafd;
+        border-radius: 6px; padding: 3px 8px; }
+      .qc-state { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: .76rem;
+        font-weight: 600; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+      .qc-state i { font-style: normal; font-family: 'Material Symbols Rounded'; font-size: 15px; }
+      .qc-state.ok { background: #e3f6e7; color: #0b6b22; }
+      .qc-state.todo { background: #f1eff8; color: #6b6890; }
+      .qc-state.need { background: #ffe4e7; color: #a01c2c; }
+      .qc-state.lock { background: #fff4d6; color: #7a5300; }
+      .qc-text { font-weight: 600; font-size: 1.02rem; color: #1c1a3a; line-height: 1.5; }
+      /* Answer buttons: roomier, and the chosen one coloured by meaning (Available, Not, Draft, NA).
+         Streamlit marks the chosen segment with aria-checked; the order of options is fixed. */
+      [class*="st-key-q_"] button[data-variant="segmented_control"] { min-height: 40px; padding: 0 18px; font-weight: 500; }
+      [class*="st-key-q_"] button[data-variant="segmented_control"][aria-checked="true"] { font-weight: 600; }
+      [class*="st-key-q_"] button[data-variant="segmented_control"][aria-checked="true"]:nth-child(1) {
+        background: #e3f6e7 !important; border-color: #0aac23 !important; color: #0b6b22 !important; }
+      [class*="st-key-q_"] button[data-variant="segmented_control"][aria-checked="true"]:nth-child(2) {
+        background: #ffe4e7 !important; border-color: #dc3c3d !important; color: #a01c2c !important; }
+      [class*="st-key-q_"] button[data-variant="segmented_control"][aria-checked="true"]:nth-child(3) {
+        background: #fff1c7 !important; border-color: #e0a100 !important; color: #7a5300 !important; }
+      [class*="st-key-q_"] button[data-variant="segmented_control"][aria-checked="true"]:nth-child(4) {
+        background: #eceaf3 !important; border-color: #8a86a6 !important; color: #3d3a58 !important; }
+      [class*="st-key-q_"] [data-testid="stExpander"] details { border-color: #ece8f8; border-radius: 10px; }
+      [class*="st-key-q_"] [data-testid="stExpander"] summary { padding-top: 6px; padding-bottom: 6px; }
+      [class*="st-key-q_"] [data-testid="stExpander"] summary p { font-size: .88rem; color: #5d5a77; }
+
+      /* ---- Section list (Quick / Detailed) ---- */
+      .st-key-card_nav { position: sticky; top: 76px; }
+      .st-key-card_nav [role="radiogroup"] { gap: 1px; width: 100%; }
+      .st-key-card_nav label[data-testid="stRadioOption"] { display: flex; width: 100%; box-sizing: border-box;
+        padding: 6px 10px; margin: 0; border-radius: 10px; min-height: 0;
+        transition: background .12s; }
+      .st-key-card_nav label[data-testid="stRadioOption"]:hover { background: #f6f4fd; }
+      .st-key-card_nav label[data-testid="stRadioOption"]:has(input:checked) { background: #efeafd; }
+      .st-key-card_nav label[data-testid="stRadioOption"]:has(input:checked) p { color: #2a1f7a; font-weight: 600; }
+      .st-key-card_nav label[data-testid="stRadioOption"] > div > div:first-child:not([data-testid]) { display: none; }
+      .st-key-card_nav label[data-testid="stRadioOption"] p { font-size: .9rem; }
+      .nav-title { font-size: .72rem; letter-spacing: .2em; font-weight: 600; color: #7b72b8; padding: 2px 10px 6px; }
+
+      /* ---- Step footer: Previous / Next / Submit ---- */
+      .st-key-card_stepper { border-radius: 16px; }
+      .st-key-card_stepper button { min-height: 44px; }
+
+      @media (max-width: 900px) {
+        .st-key-card_nav { position: static; }
+        .pg-band { padding: 20px; }
+        .pg-band h1 { font-size: 1.55rem; }
+        .pg-stat { flex: 1 1 140px; }
+      }
+      @media (max-width: 640px) {
+        .st-key-form_pick button, .st-key-result_pick button { padding: 0 10px; min-height: 36px; }
+        .st-key-form_pick p, .st-key-result_pick p { font-size: .82rem; }
+        .pg-stat.wide { min-width: 0; }
+      }
     </style>""")
+
+
+def page_header(eyebrow: str, title: str, lead: str = "", stats: str = "") -> None:
+    """The page's title band: small caps line, title, one sentence, and optional stat boxes on the right.
+    Arguments are plain text except stats, which is ready HTML (escape any user text in it)."""
+    lead_html = f"<p>{escape(lead)}</p>" if lead else ""
+    st.html(f"""<div class="pg-band"><div><div class="pg-eyebrow">{escape(eyebrow)}</div>
+      <h1>{escape(title)}</h1>{lead_html}</div>{f'<div class="pg-stats">{stats}</div>' if stats else ""}</div>""")
+
+
+def section_title(icon: str, title: str, side: str = "", sub: str = "") -> None:
+    """A section heading with an icon tile; side is a short note at the right (plain text)."""
+    name = icon.removeprefix(":material/").removesuffix(":")
+    st.html(f'<div class="pg-h2"><i>{name}</i>{escape(title)}'
+            f'{f"<small>{escape(side)}</small>" if side else ""}</div>'
+            f'{f"<p class=pg-sub>{escape(sub)}</p>" if sub else ""}')
+
+
+def scroll_to_top() -> None:
+    """Scroll the page back to the top (used after moving to another section)."""
+    n = st.session_state["_scroll_nonce"] = st.session_state.get("_scroll_nonce", 0) + 1
+    st.html(f"""<script>/*{n}*/
+      for (const el of [document.querySelector('[data-testid="stMain"]'),
+                        document.querySelector('[data-testid="stAppViewContainer"]'), document.scrollingElement])
+        if (el) el.scrollTo({{top: 0, behavior: "instant"}});
+    </script>""", unsafe_allow_javascript=True)
+
+
+def sign_out() -> None:
+    st.session_state.clear()
+
+
+def user_menu() -> None:
+    """The signed-in person's name at the top right; opens org, email, Account and Sign out."""
+    u = user()
+    with st.container(key="user_menu"):
+        first = u["name"].split()[0] if u["name"].strip() else "Account"
+        first = first[:1].upper() + first[1:]  # "satyam" -> "Satyam"; leaves "McRae" as typed
+        with st.popover(first, icon=":material/account_circle:"):
+            st.markdown(f"**{md(u['name'])}**")
+            st.caption(f":material/apartment: {md(u['org_name'])}  \n:material/mail: {md(u['email'])}")
+            st.divider()
+            st.page_link("app_pages/account.py", label="Account and password", icon=":material/manage_accounts:")
+            st.button("Sign out", icon=":material/logout:", on_click=sign_out, type="tertiary")
 
 
 def band_card(key: str, band: str) -> None:
@@ -138,6 +304,33 @@ def profile() -> dict:
     return st.session_state.profile
 
 
+def submissions() -> list[dict]:
+    """This user's submissions, newest first. Loaded once per session; forget_submissions() after a submit."""
+    if "submissions" not in st.session_state:
+        st.session_state.submissions = db.user_submissions(user()["id"])
+    return st.session_state.submissions
+
+
+def forget_submissions() -> None:
+    st.session_state.pop("submissions", None)
+
+
+@st.cache_data(max_entries=2000, show_spinner=False)
+def submission_detail(submission_id: int) -> tuple[list[dict], list[dict]]:
+    """Module scores and gaps of one submission. A submission never changes once saved, so this is
+    cached for good (shared across sessions, keyed by id; pages only ask for the user's own ids)."""
+    return db.submission_modules(submission_id), db.submission_gaps(submission_id)
+
+
+def forms_started() -> set[str]:
+    """Forms with at least one answer: from answers already loaded in this session, else one query."""
+    if "forms_started" not in st.session_state:
+        st.session_state.forms_started = db.forms_started(user()["id"])
+    loaded = {f for f, ans in st.session_state.get("answers", {}).items()
+              if any(a.get("status") for a in ans.values())}
+    return st.session_state.forms_started | loaded
+
+
 def profile_done(p: dict) -> bool:
     return all(p.get(k) not in (None, "") for k, _, _ in PROFILE_FIELDS)
 
@@ -158,13 +351,13 @@ def _answer(form: str, qid: str) -> dict:
 def _on_status(form: str, qid: str, key: str) -> None:
     a = _answer(form, qid)
     a["status"] = st.session_state[key]
-    db.save_answer(user()["id"], form, qid, a)
+    db.save_answer_later(user()["id"], form, qid, a)
 
 
 def _on_text(form: str, qid: str, attr: str, key: str) -> None:
     a = _answer(form, qid)
     a[attr] = (st.session_state[key] or "").strip()
-    db.save_answer(user()["id"], form, qid, a)
+    db.save_answer_later(user()["id"], form, qid, a)
 
 
 def _to_text(v) -> str:
@@ -182,13 +375,13 @@ def _on_field(form: str, qid: str, fkey: str, key: str, ftype: str) -> None:
     if ftype in ("pan", "tan", "gst"):
         value = value.upper()
     _answer(form, qid)["info"][fkey] = value
-    db.save_detail(user()["id"], form, qid, fkey, value)
+    db.save_detail_later(user()["id"], form, qid, fkey, value)
 
 
 def _on_none(form: str, qid: str, fkey: str, key: str) -> None:
     value = "none" if st.session_state[key] else ""
     _answer(form, qid)["info"][fkey] = value
-    db.save_detail(user()["id"], form, qid, fkey, value)
+    db.save_detail_later(user()["id"], form, qid, fkey, value)
 
 
 # ---------- Rendering ----------
@@ -226,17 +419,49 @@ def _field(form: str, q: dict, f: dict, raw: str) -> None:
                       key=key, on_change=_on_field, args=args)
 
 
+def _card_head(code: str, state: tuple[str, str, str] | None, text: str) -> str:
+    pill = f'<span class="qc-state {state[0]}"><i>{state[1]}</i>{state[2]}</span>' if state else ""
+    return (f'<div class="qc-head"><span class="qc-code">{escape(code)}</span>{pill}</div>'
+            f'<div class="qc-text">{escape(text)}</div>')
+
+
 def question_card(form: str, q: dict, r: dict, number: int, highlight: bool) -> None:
-    """One question: text, explanation, answer choice and (if needed) key details."""
+    """One question: code and answer state, text, explanation, answer choice and (if needed) key details."""
     first = form == "first"
     a = answers(form).get(q["id"]) or {}
-    with st.container(border=True, key=f"card_{form}_{q['id']}"):
-        with st.container(horizontal=True, vertical_alignment="center"):
-            st.caption(f"Question {number}" if first else q["id"])
-            if highlight:
-                st.badge("Needs an answer", icon=":material/error:", color="red")
-        st.markdown(f"**{md(q['text'])}**")
-        if not first and (q.get("meaning") or q.get("note")):
+    key = f"q_{form}_{q['id']}"
+    if r["locked"]:
+        state = ("lock", "lock", "Not applicable" if r["status"] == "X" else "Counted as not met")
+    elif highlight and not a.get("status"):
+        state = ("need", "error", "Needs an answer")
+    elif a.get("status") and r.get("problems"):
+        state = ("lock", "edit_note", "Details needed")
+    elif a.get("status"):
+        state = ("ok", "check_circle", "Answered")
+    else:
+        state = ("todo", "radio_button_unchecked", "Not answered")
+    # First look: the coloured Yes/No already shows the state, so only a missing answer gets a pill
+    head = _card_head(f"Q{number}" if first else q["id"],
+                      state if not first or state[0] == "need" else None, q["text"])
+    if state[0] == "need":  # red outline so the missing ones stand out when scrolling
+        head += f"<style>.st-key-{key} {{ border-color: #f3a5ae !important; box-shadow: 0 0 0 3px rgba(220,60,61,.08) !important; }}</style>"
+
+    with st.container(border=True, key=key):
+        if first:  # short Yes/No questions: text left, answer right
+            with st.container(horizontal=True, vertical_alignment="center", gap="medium"):
+                st.html(head, width="stretch")
+                skey = f"{form}_{q['id']}_status"
+                status = st.segmented_control(
+                    "Answer", ["A", "N"], default=a.get("status") if a.get("status") in ("A", "N") else None,
+                    format_func={"A": "Yes", "N": "No"}.get, key=skey, on_change=_on_status,
+                    args=(form, q["id"], skey), label_visibility="collapsed", width="content")
+            if q.get("linkLabel") and status == "A":
+                lkey = f"{form}_{q['id']}_link"
+                st.text_input(q["linkLabel"], value=a.get("link", ""), max_chars=500, key=lkey,
+                              placeholder="https://", on_change=_on_text, args=(form, q["id"], "link", lkey))
+            return
+        st.html(head)
+        if q.get("meaning") or q.get("note"):
             with st.expander("What this means", icon=":material/help:"):
                 if q.get("meaning"):
                     st.markdown(md(q["meaning"]))
@@ -246,19 +471,14 @@ def question_card(form: str, q: dict, r: dict, number: int, highlight: bool) -> 
             (st.info if r["status"] == "X" else st.warning)(r["reason"], icon=":material/lock:")
             return
 
-        options = ["A", "N"] if first else ["A", "N", "D"] + (["X"] if q.get("naAllowed") else [])
-        labels = {"A": "Yes", "N": "No"} if first else STATUS
+        options = ["A", "N", "D"] + (["X"] if q.get("naAllowed") else [])
         skey = f"{form}_{q['id']}_status"
         status = st.segmented_control(
             "Answer", options, default=a.get("status") if a.get("status") in options else None,
-            format_func=labels.get, key=skey, on_change=_on_status, args=(form, q["id"], skey),
+            format_func=STATUS.get, key=skey, on_change=_on_status, args=(form, q["id"], skey),
             label_visibility="collapsed")
 
-        if first and q.get("linkLabel") and status == "A":
-            lkey = f"{form}_{q['id']}_link"
-            st.text_input(q["linkLabel"], value=a.get("link", ""), max_chars=500, key=lkey,
-                          on_change=_on_text, args=(form, q["id"], "link", lkey))
-        if not first and status == "X":
+        if status == "X":
             nkey = f"{form}_{q['id']}_na"
             st.text_input("Why does this not apply?", value=a.get("naReason", ""), max_chars=300, key=nkey,
                           on_change=_on_text, args=(form, q["id"], "naReason", nkey))
