@@ -8,7 +8,7 @@ Every answer is saved to MySQL as it is entered. Admins see all NGOs and can exp
 1. Install packages: `pip install -r requirements.txt`
 2. Create the database and tables: `mysql -u root -p < schema.sql`
 3. Copy `.env.example` to `.env` and fill in the MySQL user and password.
-   `MYSQL_DATABASE` must match the name in `schema.sql` (`ngo_assessment`).
+   `MYSQL_DATABASE` must match the name in `schema.sql` (`ngo_web_form`).
 4. Run: `streamlit run app.py` and open http://localhost:8501
 
 ## Make an admin

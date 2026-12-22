@@ -13,6 +13,22 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parent
 load_dotenv(ROOT / ".env")
 
+
+def _load_streamlit_secrets() -> None:
+    """On Streamlit Community Cloud there is no .env: settings come from the app's Secrets box
+    (st.secrets). Copy its top-level values into the environment so os.getenv finds them.
+    A value already set (from .env or the real environment) wins."""
+    try:
+        import streamlit as st
+        for key, value in st.secrets.items():
+            if isinstance(value, (str, int, float)) and not os.getenv(key):
+                os.environ[key] = str(value)
+    except Exception:  # noqa: BLE001 - no secrets file locally is normal
+        pass
+
+
+_load_streamlit_secrets()
+
 # Engine profile keys <-> profiles table columns
 PROFILE_COLUMNS = {"legal": "legal_form", "employees": "employees", "fc": "foreign_contribution",
                    "gst": "gst_above_limit", "adviser": "adviser"}
@@ -26,8 +42,8 @@ def config_problem() -> str | None:
     """A message if .env is missing required settings, otherwise None."""
     missing = [k for k in ("MYSQL_HOST", "MYSQL_DATABASE", "MYSQL_USER") if not os.getenv(k)]
     if missing:
-        return ("Copy .env.example to .env and fill in " + ", ".join(missing) +
-                ". Then restart the app.")
+        return ("Missing " + ", ".join(missing) + ". Locally: copy .env.example to .env and fill them in. "
+                "On Streamlit Community Cloud: add them under the app's Settings → Secrets. Then restart the app.")
     return None
 
 

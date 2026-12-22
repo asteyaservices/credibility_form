@@ -8,8 +8,8 @@
 -- Make someone an admin after they register:
 --     UPDATE users SET role = 'admin' WHERE email = 'name@example.org'
 
-CREATE DATABASE IF NOT EXISTS ngo_assessment CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE ngo_assessment;
+CREATE DATABASE IF NOT EXISTS ngo_web_form CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE ngo_web_form;
 
 -- Accounts. Passwords are stored only as scrypt hashes.
 CREATE TABLE IF NOT EXISTS users (
