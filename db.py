@@ -218,16 +218,25 @@ def take_write_error(user_id: int) -> str | None:
     return _write_errors.pop(user_id, None)
 
 
+def schema_statements() -> list[str]:
+    """schema.sql split into statements. Comments are removed first, whole-line and end-of-line,
+    so a ';' inside a comment cannot cut a statement in two. (schema.sql has no '--' or ';'
+    inside quoted strings, which this simple split relies on.)"""
+    lines = []
+    for ln in (ROOT / "schema.sql").read_text(encoding="utf-8").splitlines():
+        code = ln.split("--", 1)[0].rstrip()
+        if code.strip():
+            lines.append(code)
+    return [s.strip() for s in "\n".join(lines).split(";") if s.strip()]
+
+
 def ensure_schema() -> None:
     """Create missing tables from schema.sql (skips CREATE DATABASE / USE).
 
     Every statement is CREATE TABLE IF NOT EXISTS, so this is safe to run any number of times and
     never alters or drops an existing table."""
-    lines = [ln for ln in (ROOT / "schema.sql").read_text(encoding="utf-8").splitlines()
-             if not ln.strip().startswith("--")]
-    statements = [s.strip() for s in "\n".join(lines).split(";") if s.strip()]
     with cursor() as cur:
-        for s in statements:
+        for s in schema_statements():
             if s.upper().startswith(("CREATE DATABASE", "USE ")):
                 continue
             cur.execute(s)

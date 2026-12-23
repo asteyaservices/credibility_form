@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash VARCHAR(255) NOT NULL,
   role          ENUM('ngo','admin') NOT NULL DEFAULT 'ngo',
   active        TINYINT(1) NOT NULL DEFAULT 1,   -- 0: turned off by an admin, cannot sign in
-  must_change_password TINYINT(1) NOT NULL DEFAULT 0,  -- 1: an admin reset it; choose a new one at sign-in
+  must_change_password TINYINT(1) NOT NULL DEFAULT 0,  -- 1: an admin reset it, so choose a new one at sign-in
   last_login_at DATETIME NULL,
   consent_at    DATETIME NOT NULL,
   created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
