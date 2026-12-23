@@ -23,6 +23,7 @@ MUST_HAVE = {
     "quick": ["C04", "C05", "C06", "C27", "C31", "C22", "C38", "C44"],
     "first": [],
 }
+MUST_HAVE["guided"] = MUST_HAVE["detailed"]  # the same questions, with documents uploaded
 RENEW_NOW = ("C04", "C05")  # an expiring 12AB or 80G gets "Renewal is due now"
 DUE_DAYS = 183              # an expiry this many days away or fewer gets the amber tile
 
@@ -33,8 +34,8 @@ ITEMS_CSV = Path(__file__).parent / "data" / "dashboard_items.csv"
 GROUPS = {"details": "Correct the details", "draft": "Finish applied or draft", "law": "Required by law",
           "donor": "Donors and auditors expect", "good": "Good practice"}
 GROUP_BY_LEVEL = {1: "law", 2: "donor", 3: "good"}
-STATUS_LABEL = {"A": "In place", "N": "Not in place", "D": "Applied or in draft", "P": "Details to correct",
-                "X": "Not applicable"}
+# The v1.8 answer labels (P: marked Available, but the key details do not count yet)
+STATUS_LABEL = {"A": "Available", "N": "Not Available", "D": "Applied/Draft", "P": "Details to correct", "X": "NA"}
 FIRST_LABEL = {"A": "Yes", "N": "No"}
 FIRST_AREAS = [{"id": "web", "name": "Website"}, {"id": "social", "name": "Social media"}]
 BAND_LABEL = {"high": "90% or above", "mid": "75% to 89.9%", "low": "Below 75%"}
@@ -287,11 +288,51 @@ def tiles(d: dict, answers: dict | None = None, profile: dict | None = None, tod
         elif st == "P":
             note = a["finding"][len(name) + 2:] if a else STATUS_LABEL["P"]
         elif d["first"]:
-            note = "Yes" if st == "A" else a["finding"] if a else "Counts once the first point is in place"
+            note = "Yes" if st == "A" else a["finding"] if a else "Counts once the first point is Yes"
         else:
             note = STATUS_LABEL[st]
         out.append({"id": qid, "name": name, "status": st, "note": note, "due": bool(v and v["due"])})
     return out
+
+
+# ---------- Score trend: one point per submission (v1.8 "Your score trend") ----------
+
+def trend(points: list[dict], areas: list[dict]) -> dict:
+    """points: oldest first, [{"day": "2026-12-23", "score": 66.2, "areas": {area id: percent or None}}].
+    areas: [{id, name}] for the table columns. Returns the sentence under the heading and the table rows,
+    newest first, each change shown against the submission before it."""
+    if not points:
+        return {"say": "", "rows": []}
+
+    def change(a, b) -> str:
+        if a is None or b is None or r1(a) == r1(b):
+            return ""
+        return f" ({'+' if a > b else '−'}{num(abs(r1(r1(a) - r1(b))))})"
+
+    last = points[-1]
+    if len(points) > 1:
+        prev = points[-2]
+        diff = r1(r1(last["score"]) - r1(prev["score"]))
+        say = ("No change" if diff == 0 else f"{'Up' if diff > 0 else 'Down'} {num(abs(diff))} "
+               f"{'point' if abs(diff) == 1 else 'points'}") + f" since {show_date(prev['day'])}."
+    else:
+        say = "This is your first score. Your trend builds up each time you submit."
+    rows = []
+    for i, p in enumerate(points):
+        before = points[i - 1] if i else None
+        row = {"Submitted on": show_date(p["day"]),
+               "Overall": f"{num(r1(p['score']))}%" + (change(p["score"], before["score"]) if before else "")}
+        for a in areas:
+            v = p["areas"].get(a["id"])
+            b = before["areas"].get(a["id"]) if before else None
+            row[a["name"]] = "NA" if v is None else f"{num(r1(v))}%" + change(v, b)
+        rows.append(row)
+    return {"say": say, "rows": rows[::-1]}
+
+
+def area_word(d: dict) -> str:
+    """What a score group is called: the 8 dimensions of the diagnostics, or First look's two areas."""
+    return "area" if d["first"] else "dimension"
 
 
 def filter_actions(d: dict, area: str | None = None, group: str | None = None) -> list[dict]:

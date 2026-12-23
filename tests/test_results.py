@@ -371,6 +371,107 @@ def test_pdf_has_every_action_and_the_closing_line(monkeypatch):
     assert "No document has been checked." in text and "Expires 22 Apr 2027. Renewal is due now" in text
 
 
+def test_pdf_carries_the_asteya_brand_on_every_page(monkeypatch):
+    import report
+
+    _, pdf = _dashboard_pdf(monkeypatch, "first")
+    text = pdf.decode("latin-1")
+    pages = text.count("/Type /Page\n") or text.count("/Type /Page ")
+    assert report.LOTUS.exists() and "/Subtype /Image" in text  # the lotus logo is embedded
+    assert text.count("(Asteya Services) Tj") >= pages  # the header name on every page
+    assert "About Asteya Services" in text and "social sector" in text
+    assert "https://asteyaservices.com/" in text  # the website is a link
+
+
+def _combined_parts(forms=("first", "quick", "detailed")):
+    import json
+
+    import dashboard_logic as D
+    from conftest import ROOT
+
+    data = json.loads((ROOT / "dashboard_test_data.json").read_text(encoding="utf-8"))
+    names = {"first": "First look", "quick": "Quick diagnostic", "detailed": "Detailed diagnostic",
+             "guided": "Expert-Guided Assessment"}
+    parts = {}
+    for form in forms:
+        t = data["detailed" if form == "guided" else form]
+        qs = {"first": FIRST_LOOK, "quick": QUICK, "detailed": QUESTIONS, "guided": QUESTIONS}[form]
+        d = D.analyse(form, t["result"], qs, R.MODULES, D.load_items())
+        parts[form] = {"d": d, "name": names[form], "submitted": "23 Dec 2026",
+                       "tiles": D.tiles(d, t["answers"], t["profile"], t["today"])}
+    return parts
+
+
+def _plain(monkeypatch):
+    import report
+
+    class Plain(report._PDF):
+        def __init__(self, title):
+            super().__init__(title)
+            self.set_compression(False)
+
+    monkeypatch.setattr(report, "_PDF", Plain)
+    return report
+
+
+def test_answers_that_differ_lists_only_changed_quick_questions():
+    import report
+
+    parts = _combined_parts(("quick", "detailed"))
+    q, d = parts["quick"]["d"], parts["detailed"]["d"]
+    diff = report.answers_that_differ(q, d)
+    assert diff == [x for x in diff if q["status"][x["id"]] != d["status"][x["id"]]]
+    same = set(q["status"]) - {x["id"] for x in diff}
+    assert all(q["status"][k] == d["status"][k] for k in same)
+    assert report.answers_that_differ(d, d) == []
+
+
+def test_combined_pdf_lists_each_action_once(monkeypatch):
+    report = _plain(monkeypatch)
+    parts = _combined_parts()
+    text = report.combined_pdf("Seva Trust", parts).decode("latin-1")
+    assert "Combined report" in text and "3 assessments" in text
+    assert "Online presence" in text and "Organisation" in text and "Where the Quick diagnostic differs" in text
+    # First look and Detailed action plans are both in; the Quick one is not repeated.
+    assert text.count("Action plan") == 2
+    assert "4 actions, most important first." in text and "48 actions, most important first." in text
+    assert "12 actions, most important first." not in text
+    for x in report.answers_that_differ(parts["quick"]["d"], parts["detailed"]["d"]):
+        assert f"({x['name']}) Tj" in text
+    # The note and About box appear once, at the end.
+    assert text.count("No document has been checked.") == 1 and text.count("About Asteya Services") == 1
+
+
+def test_combined_pdf_without_detailed_uses_quick_and_skips_the_comparison(monkeypatch):
+    report = _plain(monkeypatch)
+    text = report.combined_pdf("Seva Trust", _combined_parts(("first", "quick"))).decode("latin-1")
+    assert "Part 2 is the Quick diagnostic" in text and "12 actions, most important first." in text
+    assert "Where the Quick diagnostic differs" not in text
+
+
 def test_pdf_survives_text_outside_the_basic_font(monkeypatch):
     _, pdf = _dashboard_pdf(monkeypatch, "quick", org="सेवा ट्रस्ट – “Seva”")
     assert pdf[:5] == b"%PDF-"
+
+
+def test_combined_pdf_with_expert_guided_shows_it_in_full_and_the_diagnostics_where_they_differ(monkeypatch):
+    report = _plain(monkeypatch)
+    parts = _combined_parts(("quick", "detailed", "guided"))
+    text = report.combined_pdf("Seva Trust", parts).decode("latin-1")
+    assert "Part 1 is the Expert-Guided Assessment" in text
+    assert "Where the Detailed diagnostic differs" in text and "Where the Quick diagnostic differs" in text
+    assert "All 180 Detailed diagnostic answers match the Expert-Guided Assessment." in text
+    assert text.count("Action plan") == 1  # only the Expert-Guided one
+    assert "No document has been checked." not in text
+    assert "Expert-Guided Assessment is based on what you entered and the documents" in text
+    assert "based only on what you entered" in text
+    assert "Ask about the Expert-Guided" not in text  # no pitch to an NGO already working with Asteya
+
+
+def test_single_expert_guided_pdf_says_documents_were_checked(monkeypatch):
+    report = _plain(monkeypatch)
+    p = _combined_parts(("guided",))["guided"]
+    text = report.report_pdf(p["d"], "Seva Trust", p["name"], p["submitted"], p["tiles"],
+                             documents_checked=True).decode("latin-1")
+    assert "documents you uploaded for Asteya to check" in text and "No document has been checked." not in text
+    assert "Ask about the Expert-Guided" not in text

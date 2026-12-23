@@ -80,17 +80,17 @@ def test_detailed_dashboard_shows_every_section_in_order():
     submit_sample(u, "detailed")
     at = open_dashboard(u, form="detailed")
     h = html(at)
-    order = ["Score dashboard", "66.9%", "Below 75%", "Needs work: 8.1 points short of 75%", "Must-have documents",
-             "Expires 22 Apr 2027. Renewal is due now", "Score by area", "How the score can grow", "Action plan",
+    order = ["Score dashboard", "66.2%", "Below 75%", "Needs work: 8.8 points short of 75%", "Must-have documents",
+             "Expires 22 Apr 2027. Renewal is due now", "Score by dimension", "How the score can grow", "Action plan",
              "All answers"]
     assert all(x in h for x in order), [x for x in order if x not in h]
     assert [h.index(x) for x in order] == sorted(h.index(x) for x in order)
-    assert "Seva Trust, submitted" in h and "48 actions, most important first." in h
-    assert len(at.get("plotly_chart")) == 1
+    assert "Seva Trust, submitted" in h and "50 actions, most important first." in h
+    assert [c.key for c in at.get("plotly_chart")] == ["trend_detailed", "growth_detailed"]
     assert len(act_rows(at, "detailed")) == 10  # the first 10
-    assert [e.label for e in at.expander if e.label.startswith("Compliance:")] == ["Compliance: 27 of 38 in place"]
+    assert [e.label for e in at.expander if e.label.startswith("Compliance:")] == ["Compliance: 25 of 38 Available"]
     assert [b.key for b in at.get("download_button")] == ["dl_pdf_detailed"]
-    assert at.button(key="update_answers_detailed").label == "Update answers"
+    assert at.button(key="update_answers_detailed").label == "Update score"
     assert any("No document has been checked." in c.value for c in at.caption)
 
 
@@ -99,7 +99,7 @@ def test_show_all_and_see_actions_filter_the_plan():
     submit_sample(u, "detailed")
     at = open_dashboard(u, form="detailed")
     at.button(key="dash_more_detailed").click().run()
-    assert len(act_rows(at, "detailed")) == 48
+    assert len(act_rows(at, "detailed")) == 50
     at.button(key="dash_more_detailed").click().run()
     assert len(act_rows(at, "detailed")) == 10
     at.button(key="see_detailed_H").click().run()  # Human Resource: 5 actions
@@ -119,7 +119,8 @@ def test_first_look_has_no_growth_chart_and_shows_all_ten_points():
     submit_sample(u, "first")
     at = open_dashboard(u, form="first")
     h = html(at)
-    assert "What a donor finds online" in h and "How the score can grow" not in h and not at.get("plotly_chart")
+    assert "What a donor finds online" in h and "How the score can grow" not in h
+    assert [c.key for c in at.get("plotly_chart")] == ["trend_first"]  # the trend, but no growth chart
     assert act_rows(at, "first") == ["S02", "S03", "S05", "S09"]
     assert [s.key for s in at.selectbox] == ["dash_area_first"]  # no Type filter
     assert "60%" in h
@@ -140,7 +141,8 @@ def test_no_gaps_shows_no_action_plan():
     at = open_dashboard(u, form="quick")
     h = html(at)
     assert "100%" in h and "Strong on almost every point" in h
-    assert "Action plan" not in h and not act_rows(at, "quick") and not at.get("plotly_chart")
+    assert "Action plan" not in h and not act_rows(at, "quick")
+    assert [c.key for c in at.get("plotly_chart")] == ["trend_quick"]
 
 
 def test_update_this_answer_opens_the_form_at_that_question():
@@ -161,6 +163,9 @@ def test_form_switch_shows_each_submitted_form_with_its_score():
     at = open_dashboard(u, form="quick")
     assert "61.2%" in html(at)
     assert at.session_state["result_pick"] == "quick"
+    # Two forms submitted: the combined PDF is offered next to this form's PDF (one form: only its own,
+    # see the detailed dashboard test). The combined PDF itself is tested in test_results.py.
+    assert [b.key for b in at.get("download_button")] == ["dl_pdf_quick", "dl_pdf_combined"]
 
 
 def test_another_users_submission_is_refused():
@@ -196,7 +201,7 @@ def open_home(user: dict) -> AppTest:
 def test_home_new_user_has_no_score_and_start_buttons():
     at = open_home(make_user())
     page = html(at)
-    assert "0 of 3" in page and "No score yet" in page
+    assert "0 of 4" in page and "No score yet" in page
     assert [b.label for b in at.button if b.key and b.key.startswith("go_")] == ["Start"] * 3
     assert not [b for b in at.button if b.key == "hm_latest"]
 
@@ -206,7 +211,7 @@ def test_home_score_card_opens_the_dashboard():
     submit(user, "first", first_look({"S01", "S02", "S03"}))
     at = open_home(user)
     page = html(at)
-    assert "1 of 3" in page and "latest score" in page and "Submitted on" in page
+    assert "1 of 4" in page and "latest score" in page and "Submitted on" in page
     at.button(key="hm_latest").click().run()
     assert not at.exception
     assert at.session_state["form_choice"] == "first"
@@ -261,3 +266,15 @@ def test_sign_in_sets_cookie_and_sign_out_ends_the_session():
     assert at.session_state["user"] is None
     assert fake_db.session_user(token) is None  # the token can no longer sign anyone in
     assert ui.COOKIE == "asteya_session"
+
+
+def test_score_trend_shows_every_submission_of_the_form():
+    u = make_user()
+    submit(u, "first", first_look({"S01", "S02"}), when=datetime(2026, 11, 2, 10, 0))
+    submit(u, "first", first_look({"S01", "S02", "S03", "S08"}), when=datetime(2026, 12, 23, 10, 0))
+    at = open_dashboard(u, form="first")
+    h = html(at)
+    assert "Your score trend" in h and "Up 20 points since 2 Nov 2026." in h
+    table = at.dataframe[0].value
+    assert list(table["Submitted on"]) == ["23 Dec 2026", "2 Nov 2026"]
+    assert list(table["Overall"]) == ["40% (+20)", "20%"]

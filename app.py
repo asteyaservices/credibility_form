@@ -8,7 +8,7 @@ import db
 import ui
 
 ASSETS = Path(__file__).parent / "assets"
-st.set_page_config(page_title="NGO Credibility Assessment · Asteya Services",
+st.set_page_config(page_title="Credibility Assessment | Asteya Services Pvt Ltd",
                    page_icon=str(ASSETS / "asteya_lotus.png"), layout="wide")
 
 problem = db.config_problem()
@@ -55,17 +55,23 @@ elif user is None:
                 help="Create an account for your NGO. You need one to fill in the forms."),
         st.Page("app_pages/signin.py", title="Sign in", icon=":material/login:", default=to_signin,
                 help="Sign in with the email ID and password you registered with."),
+        st.Page("app_pages/privacy.py", title="Privacy notice", icon=":material/policy:",
+                help="What personal data we collect, why, and your rights."),
     ]
 else:
     pages = [
-        st.Page("app_pages/home.py", title="My forms", icon=":material/home:", default=True,
-                help="The three assessment forms, with your latest score for each."),
+        st.Page("app_pages/home.py", title="Home", icon=":material/home:", default=True,
+                help="Choose an assessment. Your latest score for each is shown."),
         st.Page("app_pages/assessment.py", title="Fill in", icon=":material/edit_note:",
                 help="Answer a form. Every answer is saved as you go."),
         st.Page("app_pages/result.py", title="Score dashboard", icon=":material/insights:",
-                help="Your score, must-have documents, score by area and action plan from your latest submission."),
+                help="Your score, must-have documents, score by dimension and action plan from your latest submission."),
         st.Page("app_pages/account.py", title="Account", icon=":material/person:",
                 help="Your details and password."),
+        st.Page("app_pages/guided.py", title="Expert-Guided", icon=":material/support_agent:",
+                help="Work with an Asteya expert: documents checked, gap analysis and a one-year plan."),
+        st.Page("app_pages/privacy.py", title="Privacy notice", icon=":material/policy:",
+                help="What personal data we collect, why, and your rights."),
     ]
     if user["role"] == "admin":
         pages.append(st.Page("app_pages/admin.py", title="Admin", icon=":material/admin_panel_settings:",

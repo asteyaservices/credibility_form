@@ -248,6 +248,47 @@ def ensure_schema() -> None:
         for name, ddl in _NEW_USER_COLUMNS:
             if name not in have:
                 cur.execute(f"ALTER TABLE users ADD COLUMN {ddl}")
+        # The Expert-Guided Assessment is a fourth form: widen the form column where it is missing
+        # (adding a value to the end of an ENUM keeps every existing row as it is).
+        cur.execute("SELECT table_name AS t, column_type AS c FROM information_schema.columns "
+                    "WHERE table_schema = DATABASE() AND column_name = 'form' "
+                    "AND table_name IN ('answers', 'answer_details', 'submissions', 'plan_items')")
+        for r in cur.fetchall():
+            if "'guided'" not in r["c"]:
+                cur.execute(f"ALTER TABLE {r['t']} MODIFY COLUMN form "
+                            "ENUM('first','quick','detailed','guided') NOT NULL")
+    migrate_v18_fields()
+    backfill_consents()
+
+
+def migrate_v18_fields() -> int:
+    """Move key details saved before v1.8 to their v1.8 field keys (scoring.V18_FIELD_MOVES), in one
+    transaction. Safe to run any number of times: rows already in the v1.8 layout are left alone.
+    Returns the number of parameters moved."""
+    import scoring  # local import: db is imported before scoring by some tools
+
+    ids = list(scoring.V18_FIELD_MOVES)
+    marks = ", ".join(["%s"] * len(ids))
+    with transaction() as cur:
+        cur.execute(f"SELECT user_id, form, question_id, field_key, value FROM answer_details "
+                    f"WHERE question_id IN ({marks}) FOR UPDATE", ids)
+        grouped: dict[tuple, dict] = {}
+        for r in cur.fetchall():
+            grouped.setdefault((r["user_id"], r["form"], r["question_id"]), {})[r["field_key"]] = r["value"] or ""
+        moved = 0
+        for (uid, form, qid), info in grouped.items():
+            new = scoring.upgrade_info(qid, info)
+            if new is info:
+                continue
+            cur.execute("DELETE FROM answer_details WHERE user_id = %s AND form = %s AND question_id = %s",
+                        (uid, form, qid))
+            for k, v in new.items():
+                cur.execute("INSERT INTO answer_details (user_id, form, question_id, field_key, value) "
+                            "VALUES (%s, %s, %s, %s, %s)", (uid, form, qid, k, v or None))
+            moved += 1
+    if moved:
+        log.info("Moved key details of %d parameter answers to the v1.8 layout", moved)
+    return moved
 
 
 _NEW_USER_COLUMNS = [
@@ -259,16 +300,64 @@ _NEW_USER_COLUMNS = [
 
 # ---------- Users ----------
 
-def create_user(name: str, email: str, phone: str, org: str, password_hash: str) -> int:
+def create_user(name: str, email: str, phone: str, org: str, password_hash: str,
+                consent: dict | None = None) -> int:
+    """Create the account and, in the same transaction, its consent record (privacy.record(...)),
+    so there is never an account without proof of consent."""
+    now = datetime.now()
     try:
-        with cursor() as cur:
+        with transaction() as cur:
             cur.execute(
                 "INSERT INTO users (name, email, phone, org_name, password_hash, consent_at) "
                 "VALUES (%s, %s, %s, %s, %s, %s)",
-                (name, email, phone, org, password_hash, datetime.now()))
-            return cur.lastrowid
+                (name, email, phone, org, password_hash, now))
+            uid = cur.lastrowid
+            if consent:
+                _consent(cur, uid, email, consent, "given", now)
+            return uid
     except pymysql.err.IntegrityError as e:
         raise EmailTaken from e
+
+
+def _consent(cur, user_id: int | None, email: str, c: dict, action: str, when=None) -> None:
+    """One consents row. c: privacy.record(...) (purpose, notice_version, notice_sha256, consent_text, source)."""
+    import privacy  # local import: privacy has no dependencies, but keep db importable on its own
+
+    cur.execute("INSERT INTO consents (user_id, email_sha256, purpose, action, notice_version, notice_sha256, "
+                "consent_text, source, created_at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                (user_id, privacy.email_sha256(email), c["purpose"], action, c["notice_version"],
+                 c.get("notice_sha256"), (c.get("consent_text") or None) and c["consent_text"][:1000],
+                 c["source"][:30], when or datetime.now()))
+
+
+def consents(user_id: int) -> list[dict]:
+    """This person's consent records, oldest first."""
+    with cursor() as cur:
+        cur.execute("SELECT purpose, action, notice_version, consent_text, source, created_at FROM consents "
+                    "WHERE user_id = %s ORDER BY id", (user_id,))
+        return list(cur.fetchall())
+
+
+def backfill_consents() -> int:
+    """Accounts and Expert-Guided requests made before the consents table existed get one record each,
+    dated when consent was given then (users.consent_at, assist_requests.asked_at), marked
+    before_records with notice version 'before-records' (the exact text shown then was not kept).
+    Safe to run any number of times."""
+    with cursor() as cur:
+        n = cur.execute(
+            "INSERT INTO consents (user_id, email_sha256, purpose, action, notice_version, source, created_at) "
+            "SELECT u.id, SHA2(LOWER(TRIM(u.email)), 256), 'account', 'given', 'before-records', 'before_records', "
+            "u.consent_at FROM users u WHERE NOT EXISTS "
+            "(SELECT 1 FROM consents c WHERE c.user_id = u.id AND c.purpose = 'account')")
+        n += cur.execute(
+            "INSERT INTO consents (user_id, email_sha256, purpose, action, notice_version, source, created_at) "
+            "SELECT u.id, SHA2(LOWER(TRIM(u.email)), 256), 'expert_guided', 'given', 'before-records', "
+            "'before_records', MIN(r.asked_at) FROM assist_requests r JOIN users u ON u.id = r.user_id "
+            "WHERE NOT EXISTS (SELECT 1 FROM consents c WHERE c.user_id = u.id AND c.purpose = 'expert_guided') "
+            "GROUP BY u.id, u.email")
+    if n:
+        log.info("Recorded %d consents given before consent records were kept", n)
+    return n
 
 
 def get_user_by_email(email: str) -> dict | None:
@@ -610,3 +699,160 @@ def admin_activity(limit: int = 300) -> list[dict]:
 
 class LastAdmin(Exception):
     """Removing this admin would leave no active admin."""
+
+
+class CannotErase(Exception):
+    """The account cannot be erased here (an admin, or someone whose admin actions are in the log)."""
+
+
+def admin_erase_user(admin_id: int, user_id: int, notice_version: str) -> list[str]:
+    """Erase an NGO account on its request (consent withdrawn): the account and everything that belongs to it
+    (organisation details, answers, submissions, plans, sessions, Expert-Guided requests, documents) go,
+    through ON DELETE CASCADE. Kept as proof: one 'withdrawn' consent row per purpose the person had agreed
+    to (no name, email or answers; the email only as a one-way code) and an admin_log line without the
+    user link. Returns the stored names of the files to delete from disk once this has committed."""
+    with transaction() as cur:
+        cur.execute("SELECT id, email, role FROM users WHERE id = %s FOR UPDATE", (user_id,))
+        u = cur.fetchone()
+        if not u:
+            return []
+        if u["role"] == "admin" or user_id == admin_id:
+            raise CannotErase("Remove the admin role first. Your own account cannot be erased here.")
+        cur.execute("SELECT 1 FROM admin_log WHERE admin_id = %s LIMIT 1", (user_id,))
+        if cur.fetchone():
+            raise CannotErase("This person made admin changes, which the activity log must keep. Ask a developer.")
+        cur.execute("SELECT DISTINCT purpose FROM consents WHERE user_id = %s AND action = 'given'", (user_id,))
+        for r in cur.fetchall():
+            _consent(cur, user_id, u["email"], {"purpose": r["purpose"], "notice_version": notice_version,
+                                                "source": "erasure"}, "withdrawn")
+        cur.execute("SELECT stored_name FROM documents WHERE user_id = %s", (user_id,))
+        files = [r["stored_name"] for r in cur.fetchall()]
+        cur.execute("UPDATE admin_log SET user_id = NULL WHERE user_id = %s", (user_id,))
+        cur.execute("DELETE FROM users WHERE id = %s", (user_id,))  # consents.user_id becomes NULL
+        _log(cur, admin_id, None, "erase_account", f"Account {user_id} erased on request ({len(files)} files)")
+    return files
+
+
+# ---------- Expert-Guided Assessment ----------
+
+class SlotTaken(Exception):
+    """Another organisation chose this call slot first."""
+
+
+class RequestOpen(Exception):
+    """This NGO already has an open request."""
+
+
+def assist_latest(user_id: int) -> dict | None:
+    """The NGO's latest request (any status), or None."""
+    with cursor() as cur:
+        cur.execute("SELECT * FROM assist_requests WHERE user_id = %s ORDER BY id DESC LIMIT 1", (user_id,))
+        return cur.fetchone()
+
+
+def slots_taken(day) -> list[str]:
+    """Call slots on this date already chosen in an open request (by any organisation)."""
+    with cursor() as cur:
+        cur.execute("SELECT slot FROM assist_requests WHERE call_date = %s AND status IN ('interested', 'accepted')",
+                    (day,))
+        return [r["slot"] for r in cur.fetchall() if r["slot"]]
+
+
+def assist_create(user_id: int, contact_by: str, call_date, slot: str | None, note: str,
+                  consent: dict | None = None) -> int:
+    """Submit interest, with its consent record (privacy.record(...)) in the same transaction.
+    Raises RequestOpen if one is already open, SlotTaken if the call slot went meanwhile."""
+    with transaction() as cur:
+        cur.execute("SELECT id FROM assist_requests WHERE user_id = %s AND status IN ('interested', 'accepted') "
+                    "FOR UPDATE", (user_id,))
+        if cur.fetchone():
+            raise RequestOpen
+        if contact_by == "Phone":
+            cur.execute("SELECT id FROM assist_requests WHERE call_date = %s AND slot = %s "
+                        "AND status IN ('interested', 'accepted') FOR UPDATE", (call_date, slot))
+            if cur.fetchone():
+                raise SlotTaken
+        cur.execute("INSERT INTO assist_requests (user_id, contact_by, call_date, slot, note) VALUES (%s, %s, %s, %s, %s)",
+                    (user_id, contact_by, call_date if contact_by == "Phone" else None,
+                     slot if contact_by == "Phone" else None, (note or "")[:1000]))
+        rid = cur.lastrowid
+        if consent:
+            cur.execute("SELECT email FROM users WHERE id = %s", (user_id,))
+            _consent(cur, user_id, cur.fetchone()["email"], consent, "given")
+        return rid
+
+
+def admin_assist_requests() -> list[dict]:
+    """Every request, newest first, with the organisation's contact details."""
+    with cursor() as cur:
+        cur.execute("SELECT r.*, u.org_name, u.name, u.email, u.phone FROM assist_requests r "
+                    "JOIN users u ON u.id = r.user_id ORDER BY r.id DESC")
+        return list(cur.fetchall())
+
+
+def admin_assist_set_status(admin_id: int, request_id: int, status: str) -> None:
+    """Accept or close a request. Accepting carries the NGO's Detailed diagnostic answers over to the
+    Expert-Guided Assessment, unless it already has answers of its own."""
+    if status not in ("accepted", "closed"):
+        raise ValueError(status)
+    with transaction() as cur:
+        cur.execute("SELECT user_id, status FROM assist_requests WHERE id = %s FOR UPDATE", (request_id,))
+        row = cur.fetchone()
+        if not row:
+            raise ValueError("no such request")
+        allowed_from = ("interested",) if status == "accepted" else ("interested", "accepted")
+        if row["status"] not in allowed_from:  # e.g. two admins clicked at once: nothing to do
+            return
+        uid = row["user_id"]
+        cur.execute("UPDATE assist_requests SET status = %s WHERE id = %s", (status, request_id))
+        if status == "accepted":
+            cur.execute("SELECT COUNT(*) AS n FROM answers WHERE user_id = %s AND form = 'guided'", (uid,))
+            if cur.fetchone()["n"] == 0:
+                cur.execute("INSERT INTO answers (user_id, form, question_id, status, na_reason, link) "
+                            "SELECT user_id, 'guided', question_id, status, na_reason, link FROM answers "
+                            "WHERE user_id = %s AND form = 'detailed'", (uid,))
+                cur.execute("INSERT INTO answer_details (user_id, form, question_id, field_key, value) "
+                            "SELECT user_id, 'guided', question_id, field_key, value FROM answer_details "
+                            "WHERE user_id = %s AND form = 'detailed'", (uid,))
+        _log(cur, admin_id, uid, f"guided_{status}", f"Expert-Guided request {request_id}")
+
+
+def documents(user_id: int, kind: str) -> list[dict]:
+    """The NGO's uploads ("upload") or Asteya's reports ("report"), oldest first."""
+    with cursor() as cur:
+        cur.execute("SELECT id, user_id, kind, ref, name, size, stored_name, created_at FROM documents "
+                    "WHERE user_id = %s AND kind = %s ORDER BY id", (user_id, kind))
+        return list(cur.fetchall())
+
+
+def document_add(user_id: int, kind: str, ref: str, name: str, size: int, stored_name: str, added_by: int) -> int:
+    with transaction() as cur:
+        cur.execute("INSERT INTO documents (user_id, kind, ref, name, size, stored_name, added_by) "
+                    "VALUES (%s, %s, %s, %s, %s, %s, %s)", (user_id, kind, ref[:120], name[:255], size, stored_name,
+                                                             added_by))
+        doc_id = cur.lastrowid
+        if added_by != user_id:  # an admin added a report
+            _log(cur, added_by, user_id, "add_report", f"{ref}: {name}"[:255])
+        return doc_id
+
+
+def document_get(doc_id: int, user_id: int) -> dict | None:
+    """One document, only if it belongs to this user's account."""
+    with cursor() as cur:
+        cur.execute("SELECT * FROM documents WHERE id = %s AND user_id = %s", (doc_id, user_id))
+        return cur.fetchone()
+
+
+def document_delete(doc_id: int, user_id: int, by: int) -> str | None:
+    """Remove the row (only if it belongs to user_id) and return its stored file name, to delete from disk."""
+    with transaction() as cur:
+        cur.execute("SELECT stored_name, kind, ref, name FROM documents WHERE id = %s AND user_id = %s FOR UPDATE",
+                    (doc_id, user_id))
+        row = cur.fetchone()
+        if not row:
+            return None
+        cur.execute("DELETE FROM documents WHERE id = %s", (doc_id,))
+        if by != user_id:
+            _log(cur, by, user_id, "remove_report" if row["kind"] == "report" else "remove_upload",
+                 f"{row['ref']}: {row['name']}"[:255])
+        return row["stored_name"]

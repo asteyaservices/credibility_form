@@ -11,13 +11,14 @@ import ui
 user = ui.user()
 st.session_state.pop("admin_view", None)  # an admin back on their own pages: the dashboard is theirs again
 started = ui.forms_started()
+forms = ui.fill_forms()  # the three self-checks, plus Expert-Guided once Asteya accepts a request
 latest = {}
 for s in ui.submissions():  # newest first
     latest.setdefault(s["form"], s)
 
 # Progress of forms in progress, from the answers (loaded once per session, reused by "Fill in")
 progress = {}
-for key in ui.FORMS:
+for key in forms:
     if key in started and key not in latest:
         qs = ui.questions_for(key)
         r = ui.compute(key, ui.answers(key), ui.profile())
@@ -135,6 +136,7 @@ st.html("""<style>
   [class*="st-key-card_home_"] { border-radius: 20px !important; border: 1px solid #ece8f8 !important;
     padding: 1.5rem 1.5rem 1.4rem; box-shadow: 0 2px 6px rgba(28,26,58,.04), 0 18px 44px rgba(69,47,163,.10); }
   [class*="st-key-card_home_"] button { min-height: 46px; border-radius: 12px; font-weight: 600; }
+  .hm-gtop { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
 
   .hm-foot { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; background: #f3effd;
     border: 1px solid #ebe5f9; border-radius: 18px; padding: 18px 26px; }
@@ -161,8 +163,8 @@ with st.container(key="hm_hero"):
         st.html(f"""<div>
           <div class="hm-hi">{"Welcome back" if (started or latest) else "Welcome"}, <b>{first}</b> 👋</div>
           <h1 class="hm-org">{escape(user["org_name"])}</h1>
-          <h2 class="hm-h2">Choose a <em>form</em> below.</h2>
-          <p class="hm-lead">Your answers save as you go, so you can stop and come back any time.</p>
+          <h2 class="hm-h2">Choose an <em>assessment</em> below.</h2>
+          <p class="hm-lead">You can save your progress and come back at any time.</p>
           <div class="hm-accent"></div>
         </div>""")
     with c_stats:
@@ -170,14 +172,14 @@ with st.container(key="hm_hero"):
         with s_count, st.container(key="hm_stat_count", height="stretch"):
             st.html(f"""<div><span class="hm-doc">description</span>
               <div class="hm-big">{len(latest)} of {len(ui.FORMS)}</div>
-              <div class="hm-small">forms submitted</div></div>""")
+              <div class="hm-small">assessments submitted</div></div>""")
         with s_score, st.container(key="hm_stat_score", height="stretch"):
             newest = max(latest.values(), key=lambda s: s["submitted_at"]) if latest else None
             if newest:
                 name = escape(ui.FORMS[newest["form"]]["name"])
                 text = f'<span class="hm-small">latest score</span><b>{name}<i>chevron_right</i></b>'
             else:
-                text = '<span class="hm-small">No score yet. Submit a form to see one.</span>'
+                text = '<span class="hm-small">No score yet. Submit an assessment to see one.</span>'
             st.html(f'<div class="hm-sc">{ring(float(newest["overall"]) if newest else None)}<div class="hm-sct">{text}</div></div>')
             # Invisible button stretched over the whole card (CSS below), so the card itself is the link
             if newest and st.button(f"Open the score dashboard for {ui.FORMS[newest['form']]['name']}",
@@ -189,7 +191,8 @@ with st.container(key="hm_hero"):
 # ---------- One card per form ----------
 st.space("medium")
 cols = st.columns(3, gap="medium")
-for col, (key, meta) in zip(cols, ui.FORMS.items()):
+for col, key in zip(cols, ui.SELF_FORMS):
+    meta = ui.FORMS[key]
     sub = latest.get(key)
     icon = ui.FORM_ICON[key].removeprefix(":material/").removesuffix(":")
     if sub:
@@ -199,7 +202,7 @@ for col, (key, meta) in zip(cols, ui.FORMS.items()):
         status = (f'<div class="hm-score"><b>{float(sub["overall"]):g}%</b>'
                   f'<span class="hm-pill" style="background:{bg};color:{fg}"><i>{ic}</i>{escape(label)}</span></div>'
                   f'<div class="hm-st">Submitted on {sub["submitted_at"]:%d %b %Y}</div>')
-        action = "Update answers"
+        action = "Update score"
     elif key in progress:
         done, total = progress[key]
         pct = round(100 * done / total) if total else 0
@@ -229,9 +232,53 @@ for col, (key, meta) in zip(cols, ui.FORMS.items()):
             if sub and st.button("See result", key=f"see_{key}", icon=":material/insights:", width="stretch"):
                 go("app_pages/result.py", key)
 
+# ---------- Expert-Guided Assessment: one wide card ----------
+st.space("medium")
+a = ui.assist()
+g_status = a["status"] if a else None
+g_sub = latest.get("guided")
+if g_status == "interested":
+    pill = '<span class="hm-pill doing"><i>schedule</i>Interest sent</span>'
+    status = f"Asteya will contact you about scope and fee. Sent on {a['asked_at']:%d %b %Y}."
+elif g_status == "accepted" and g_sub:
+    pill = '<span class="hm-pill done"><i>check_circle</i>Submitted</span>'
+    status = f"Latest score {float(g_sub['overall']):g}%, submitted on {g_sub['submitted_at']:%d %b %Y}."
+elif g_status == "accepted":
+    done, total = progress.get("guided", (0, len(ui.questions_for("guided"))))
+    pill = '<span class="hm-pill doing"><i>pending</i>Open</span>'
+    status = f"Your request was accepted. {done} of {total} answered."
+elif g_status == "closed":
+    pill = '<span class="hm-pill todo">Closed</span>'
+    status = "Your last engagement is closed. Your reports stay available."
+else:
+    pill = '<span class="hm-pill todo">Not started</span>'
+    status = "Submit interest and choose a time for a first call."
+with st.container(border=True, key="card_home_guided", gap="small"):
+    c_text, c_btn = st.columns([2.2, 1], gap="medium", vertical_alignment="center")
+    with c_text:
+        st.html(f"""<div>
+          <div class="hm-gtop"><div class="hm-ic"><span>support_agent</span></div>
+            <div class="hm-name">{escape(ui.FORMS["guided"]["name"])}</div>{pill}</div>
+          <div class="hm-desc">{escape(ui.FORMS["guided"]["about"])}</div>
+          <div class="hm-st">{escape(status)}</div>
+        </div>""")
+    with c_btn:
+        if g_status == "accepted":
+            action = "Update score" if g_sub else ("Continue" if "guided" in progress else "Start")
+            if st.button(action, key="go_guided", type="primary", icon=":material/arrow_forward:",
+                         icon_position="right", width="stretch"):
+                go("app_pages/assessment.py", "guided")
+        if g_sub and st.button("See result", key="see_guided", icon=":material/insights:", width="stretch"):
+            go("app_pages/result.py", "guided")
+        label = {None: "Submit interest", "interested": "See request", "accepted": "Reports from Asteya",
+                 "closed": "Reports and new request"}[g_status]
+        if st.button(label, key="hm_guided", type="secondary" if g_status == "accepted" else "primary",
+                     icon=":material/support_agent:", width="stretch"):
+            st.switch_page("app_pages/guided.py")
+
 # ---------- Footer strip ----------
 st.space("medium")
 st.html(f"""<div class="hm-foot"><i>verified_user</i>
   <div><b>Your answers are private to your account.</b>
-  <span>Only you and the Asteya review team can see them.</span></div>
-  <small>© {date.today().year} Asteya Services · NGO Credibility Assessment</small></div>""")
+  <span>Only you and the {escape(ui.OWNER)} team can see them.</span></div>
+  <small>© {date.today().year} {escape(ui.OWNER)} · Credibility Assessment</small></div>""")

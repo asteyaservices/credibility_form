@@ -1,5 +1,6 @@
 """Admin: all NGOs and their scores, users (reset password, turn off/on, admin role, sign out),
-common gaps, one NGO in detail (with its Score dashboard), and a log of every admin change."""
+common gaps, one NGO in detail (with its Score dashboard), Expert-Guided requests (accept or close, add
+reports, see the NGO's documents), and a log of every admin change."""
 
 import altair as alt
 import pandas as pd
@@ -7,6 +8,8 @@ import streamlit as st
 
 import auth
 import db
+import guided
+import privacy
 import ui
 
 me = ui.user()
@@ -19,7 +22,10 @@ users = pd.DataFrame(db.admin_users())
 latest = pd.DataFrame(db.admin_latest_submissions())
 ngos = users[users["role"] == "ngo"] if not users.empty else users
 ACTIONS = {"reset_password": "Password reset", "turn_off": "Account turned off", "turn_on": "Account turned on",
-           "make_admin": "Made admin", "remove_admin": "Admin role removed", "sign_out": "Signed out everywhere"}
+           "make_admin": "Made admin", "remove_admin": "Admin role removed", "sign_out": "Signed out everywhere",
+           "guided_accepted": "Expert-Guided request accepted", "guided_closed": "Expert-Guided request closed",
+           "add_report": "Report added", "erase_account": "Account erased on request", "remove_report": "Report removed", "remove_upload": "Document removed"}
+REQUEST_STATUS = {"interested": "Interest sent", "accepted": "Accepted", "closed": "Closed"}
 
 
 def csv(df: pd.DataFrame) -> bytes:
@@ -62,9 +68,61 @@ def set_role(uid: int, role: str) -> None:
         st.session_state.adm_msg = (uid, "error:This is the only active admin. Make someone else an admin first.")
 
 
+def erase_account(uid: int, email: str) -> None:
+    """Erase on the person's request (consent withdrawn), after the admin typed the account's email ID."""
+    typed = (st.session_state.get(f"adm_erase_confirm_{uid}") or "").strip().lower()
+    if typed != email.strip().lower():
+        st.session_state.adm_msg = (uid, "error:Type the account's email ID exactly to confirm.")
+        return
+    try:
+        files = db.admin_erase_user(me["id"], uid, privacy.NOTICE_VERSION)
+    except db.CannotErase as e:
+        st.session_state.adm_msg = (uid, f"error:{e}")
+        return
+    for f in files:
+        guided.delete_file(f)
+    ui.forget_account_status()  # their open sessions are signed out on the next page load
+    st.session_state.pop("adm_users_table", None)  # the row is gone
+    st.session_state.adm_erased = f"Account erased, with {len(files)} uploaded file(s). The consent withdrawal is recorded."
+
+
 def sign_out_everywhere(uid: int) -> None:
     db.admin_sign_out_everywhere(me["id"], uid)
     _done(uid, "Signed out of every browser.")
+
+
+# ---------- Expert-Guided actions ----------
+
+def assist_status(rid: int, uid: int, status: str) -> None:
+    db.admin_assist_set_status(me["id"], rid, status)
+    st.session_state.adm_g_msg = (uid, "Request accepted. The NGO can now open the Expert-Guided Assessment; "
+                                       "their Detailed diagnostic answers were carried over." if status == "accepted"
+                                  else "Request closed. The NGO keeps its reports and results.")
+
+
+def add_report(uid: int, key: str) -> None:
+    """Save the uploaded report to disk and list it for the NGO."""
+    f = st.session_state.get(key)
+    title = st.session_state.get(f"adm_rep_title_{uid}")
+    if not f or not title:
+        st.session_state.adm_g_msg = (uid, "error:Choose a title and a file first.")
+        return
+    data = f.getvalue()
+    problem = guided.check_upload(f.name, len(data))
+    if problem:
+        st.session_state.adm_g_msg = (uid, f"error:{problem}")
+        return
+    stored = guided.save_file(data)
+    db.document_add(uid, "report", title, f.name, len(data), stored, me["id"])
+    st.session_state[f"adm_rep_n_{uid}"] = st.session_state.get(f"adm_rep_n_{uid}", 0) + 1  # empty uploader
+    st.session_state.adm_g_msg = (uid, f"{title} added. The NGO sees it on its Expert-Guided page.")
+
+
+def remove_report(doc_id: int, uid: int) -> None:
+    stored = db.document_delete(doc_id, uid, me["id"])
+    if stored:
+        guided.delete_file(stored)
+    st.session_state.adm_g_msg = (uid, "Report removed.")
 
 
 # ---------- Title band with the KPIs ----------
@@ -79,7 +137,8 @@ ui.page_header("Admin", "All NGOs at a glance", "Scores, users and passwords, co
                "".join(f'<div class="pg-stat"><b>{v}</b><span>{label}</span></div>' for v, label in kpis))
 st.space("small")
 
-overview, people, common, one, activity = st.tabs(["All NGOs", "Users", "Common gaps", "One NGO", "Activity"])
+overview, people, common, one, expert, activity = st.tabs(["All NGOs", "Users", "Common gaps", "One NGO",
+                                                           "Expert-Guided", "Activity"])
 
 # ---------- All NGOs ----------
 with overview:
@@ -132,6 +191,9 @@ with people:
                                     key="adm_user_show", format_func={"all": "Everyone", "admin": "Admins",
                                                                       "off": "Turned off",
                                                                       "temp": "Temporary password"}.get)
+    erased = st.session_state.pop("adm_erased", None)
+    if erased:
+        st.success(erased, icon=":material/check_circle:")
     view = users.copy()
     if q:
         hay = (view["name"] + " " + view["email"] + " " + view["org_name"]).str.lower()
@@ -215,13 +277,25 @@ with people:
                                   args=(uid, "ngo" if is_admin else "admin"))
                     st.button("Sign out everywhere", key=f"adm_signout_{uid}", icon=":material/logout:",
                               on_click=sign_out_everywhere, args=(uid,), disabled=self_)
+                    with st.popover("Erase account", icon=":material/delete_forever:", disabled=self_ or is_admin,
+                                    help="Admins cannot be erased here. Remove the admin role first." if is_admin
+                                    else None):
+                        st.write("Only when the person has asked in writing to withdraw consent or erase their data. "
+                                 "This permanently deletes the account, organisation details, answers, results, "
+                                 "plans, Expert-Guided requests and uploaded documents. It cannot be undone. A record "
+                                 "that consent was withdrawn is kept as proof, without their details.")
+                        st.text_input("Type their email ID to confirm", key=f"adm_erase_confirm_{uid}",
+                                      placeholder=u["email"])
+                        st.button("Erase permanently", key=f"adm_erase_{uid}", type="primary",
+                                  on_click=erase_account, args=(uid, u["email"]))
                     if not latest.empty and uid in set(latest["user_id"]):
                         if st.button("Open Score dashboard", key=f"adm_dash_{uid}", icon=":material/insights:"):
                             open_dashboard(uid)
 
 # ---------- Common gaps ----------
 with common:
-    gform = st.segmented_control("Form", ["detailed", "quick", "first"], format_func=lambda k: ui.FORMS[k]["name"],
+    gform = st.segmented_control("Form", ["detailed", "quick", "first", "guided"],
+                                 format_func=lambda k: ui.FORMS[k]["name"],
                                  default="detailed", required=True, key="admin_gap_form")
     gaps = pd.DataFrame(db.admin_latest_gaps(gform))
     if gaps.empty:
@@ -277,7 +351,7 @@ with one:
                     if st.button("Open Score dashboard", key="adm_one_dash", type="primary",
                                  icon=":material/insights:"):
                         open_dashboard(int(uid))
-                latest_detail = seen.get("detailed") or seen.get("quick") or seen.get("first")
+                latest_detail = seen.get("guided") or seen.get("detailed") or seen.get("quick") or seen.get("first")
                 g = pd.DataFrame(db.submission_gaps(latest_detail["id"]))
                 if not g.empty:
                     st.markdown(f"**Gaps in latest {ui.FORMS[latest_detail['form']]['name']}**")
@@ -297,6 +371,91 @@ with one:
                 st.dataframe(answers, hide_index=True, alt="All answers and key details of the selected NGO")
                 st.download_button("Download this NGO's answers (CSV)", csv(answers), f"answers_{uid}.csv",
                                    "text/csv", icon=":material/download:")
+
+# ---------- Expert-Guided: requests, reports, the NGO's documents ----------
+with expert:
+    reqs = pd.DataFrame(db.admin_assist_requests())
+    if reqs.empty:
+        st.info("No NGO has asked for the Expert-Guided Assessment yet.")
+    else:
+        show_req = st.segmented_control("Show", ["open", "all"], required=True, default="open", key="adm_g_show",
+                                        format_func={"open": "Open requests", "all": "All requests"}.get)
+        rv = (reqs[reqs["status"].isin(guided.OPEN)] if show_req == "open" else reqs).reset_index(drop=True)
+        if rv.empty:
+            st.info("No open request. Choose “All requests” to see closed ones.")
+        else:
+            call = [f"{guided.show(d)}, {sl}" if by == "Phone" and pd.notna(d) else "By email"
+                    for by, d, sl in zip(rv["contact_by"], rv["call_date"], rv["slot"])]
+            table = pd.DataFrame({
+                "Organisation": rv["org_name"], "Contact": rv["name"], "Email ID": rv["email"], "Phone": rv["phone"],
+                "Status": rv["status"].map(REQUEST_STATUS), "First call": call, "Note": rv["note"].fillna(""),
+                "Asked on": pd.to_datetime(rv["asked_at"])})
+            st.caption("Choose a row to accept or close the request, add reports and see the NGO's documents.")
+            ev = st.dataframe(table, hide_index=True, on_select="rerun", selection_mode="single-row",
+                              key="adm_g_table", alt="Expert-Guided requests, newest first",
+                              column_config={"Asked on": st.column_config.DatetimeColumn(format="DD MMM YYYY"),
+                                             "Note": st.column_config.TextColumn(width="large")})
+            if ev.selection.rows:
+                r = rv.iloc[ev.selection.rows[0]]
+                rid, uid, status = int(r["id"]), int(r["user_id"]), r["status"]
+                with st.container(border=True, key="card_admin_guided"):
+                    st.subheader(ui.md(r["org_name"]), anchor=False)
+                    st.caption(f"{ui.md(r['name'])} · {ui.md(r['email'])} · {ui.md(r['phone'])}")
+                    st.badge(REQUEST_STATUS[status], color={"interested": "orange", "accepted": "green"}.get(status,
+                                                                                                             "gray"))
+                    msg = st.session_state.get("adm_g_msg")
+                    if msg and msg[0] == uid:
+                        if msg[1].startswith("error:"):
+                            st.error(msg[1][6:], icon=":material/error:")
+                        else:
+                            st.success(msg[1], icon=":material/check_circle:")
+                    with st.container(horizontal=True, gap="small"):
+                        if status == "interested":
+                            with st.popover("Accept request", icon=":material/check_circle:", type="primary"):
+                                st.write("Accept after the scope and fee are agreed. The NGO can then open the "
+                                         "Expert-Guided Assessment, with its Detailed diagnostic answers carried "
+                                         "over, and upload documents.")
+                                st.button("Yes, accept", key=f"adm_g_accept_{rid}", type="primary",
+                                          on_click=assist_status, args=(rid, uid, "accepted"))
+                        if status in guided.OPEN:
+                            with st.popover("Close request", icon=":material/do_not_disturb_on:"):
+                                st.write("The NGO can no longer change its Expert-Guided answers or upload "
+                                         "documents. Reports and results stay available. Nothing is deleted.")
+                                st.button("Yes, close it", key=f"adm_g_close_{rid}", type="primary",
+                                          on_click=assist_status, args=(rid, uid, "closed"))
+
+                    st.markdown("**Reports for the NGO**")
+                    for d in db.documents(uid, "report"):
+                        with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+                            st.download_button(f"{d['ref']}: {ui.md(d['name'])}", lambda i=d["id"], o=uid: ui.doc_bytes(i, o),
+                                               file_name=d["name"], icon=":material/description:", type="tertiary",
+                                               on_click="ignore", key=f"adm_rep_dl_{d['id']}")
+                            st.caption(f"{guided.size_text(d['size'])} · {d['created_at']:%d %b %Y}", width="content")
+                            st.button("Remove", key=f"adm_rep_rm_{d['id']}", type="tertiary", icon=":material/close:",
+                                      on_click=remove_report, args=(d["id"], uid))
+                    if status != "closed":
+                        up_key = f"adm_rep_{uid}_{st.session_state.get(f'adm_rep_n_{uid}', 0)}"
+                        c1, c2 = st.columns([1, 2], vertical_alignment="bottom")
+                        with c1:
+                            st.selectbox("Report", guided.REPORT_TITLES, index=None, placeholder="Choose",
+                                         key=f"adm_rep_title_{uid}")
+                        with c2:
+                            st.file_uploader("File", type=guided.UPLOAD_TYPES, key=up_key,
+                                             max_upload_size=guided.MAX_BYTES // (1024 * 1024))
+                        st.button("Add report", key=f"adm_rep_add_{uid}", icon=":material/upload:",
+                                  on_click=add_report, args=(uid, up_key))
+
+                    docs = db.documents(uid, "upload")
+                    st.markdown(f"**Documents uploaded by the NGO** ({len(docs)})")
+                    if not docs:
+                        st.caption("No documents yet.")
+                    for d in docs:
+                        with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+                            st.download_button(ui.md(d["name"]), lambda i=d["id"], o=uid: ui.doc_bytes(i, o),
+                                               file_name=d["name"], icon=":material/description:", type="tertiary",
+                                               on_click="ignore", key=f"adm_up_dl_{d['id']}")
+                            st.caption(f"{d['ref']} · {ui.QUESTION_TEXT.get(d['ref'], '')[:80]} · "
+                                       f"{guided.size_text(d['size'])}", width="stretch")
 
 # ---------- Activity: every admin change ----------
 with activity:

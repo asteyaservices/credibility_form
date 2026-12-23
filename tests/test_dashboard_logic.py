@@ -63,15 +63,29 @@ def test_headline_numbers():
     assert (f["score_shown"], len(f["actions"])) == (60, 4)
 
 
+# The test data was made before v1.8. v1.8 asks for the financial year of the audit (C27) and of Form 112
+# (C28); the sample never gave one, so under the v1.8 engine those two are "Details to correct".
+V18_NEW = {"C27": "Financial year audited is not entered", "C28": "Financial year filed is not entered"}
+
+
 @pytest.mark.parametrize("form", FORMS)
 def test_our_engine_on_the_saved_answers_gives_the_same_dashboard(form):
-    """The adapter path the app uses: saved answers -> scoring engine -> adapt() -> analyse()."""
+    """The adapter path the app uses: saved answers -> scoring engine -> adapt() -> analyse().
+    Same as the test data except where v1.8 needs a detail the sample does not have."""
     t = DATA[form]
     engine = R.run(form, QS[form], {"answers": t["answers"], "profile": t["profile"], "today": t["today"]})
-    d = run(form, D.adapt(engine))
-    assert d["status_counts"] == t["expected"]["status_counts"]
-    assert [(a["id"], a["gain"], a["follow_ons"]) for a in d["actions"]] == \
-           [(a["id"], a["gain"], a["follow_ons"]) for a in t["expected"]["actions"]]
+    expected = {k: ("P" if v.get("proofFailed") else v["status"]) for k, v in t["result"]["results"].items()}
+    got = {k: ("P" if v.get("proofFailed") else v["status"]) for k, v in engine["results"].items()}
+    changed = {k for k in got if got[k] != expected[k]}
+    if form == "detailed":
+        assert changed == set(V18_NEW)
+        assert all(got[k] == "P" and engine["results"][k]["reason"] == why for k, why in V18_NEW.items())
+    else:
+        assert not changed
+        d = run(form, D.adapt(engine))
+        assert d["status_counts"] == t["expected"]["status_counts"]
+        assert [(a["id"], a["gain"], a["follow_ons"]) for a in d["actions"]] == \
+               [(a["id"], a["gain"], a["follow_ons"]) for a in t["expected"]["actions"]]
 
 
 def test_summary_card_text_detailed():
@@ -99,8 +113,8 @@ def test_must_have_tiles_with_expiry_notes():
     assert list(tiles) == D.MUST_HAVE["detailed"]
     assert tiles["C04"]["note"] == "Expires 22 Apr 2027. Renewal is due now" and tiles["C04"]["due"]
     assert tiles["C11"]["note"] == "Valid until 10 Jun 2029" and not tiles["C11"]["due"]
-    assert tiles["C01"]["note"] == "In place"  # its expiry date applies to Societies only; this NGO is a Trust
-    assert tiles["C05"]["note"] == "Applied or in draft"
+    assert tiles["C01"]["note"] == "Available"  # its expiry date applies to Societies only; this NGO is a Trust
+    assert tiles["C05"]["note"] == "Applied/Draft"
     assert tiles["C31"]["status"] == "P" and tiles["C31"]["note"] == "Acknowledgement number is not entered"
 
 
@@ -150,3 +164,22 @@ def test_rounding_is_half_up_for_display_only():
     assert (D.r1(66.86622), D.r1(0.25), D.r1(0.35), D.r1(74.95)) == (66.9, 0.3, 0.4, 75.0)
     assert D.some(["a", "b", "c", "d", "e"], 3) == "a, b, c and 2 more"
     assert D.some(["a", "b", "c", "d"], 3) == "a, b, c and d"  # never "and 1 more"
+
+
+# ---------- Score trend ----------
+
+def test_trend_first_score_and_changes_since_the_last_submission():
+    areas = [{"id": "C", "name": "Compliance"}, {"id": "F", "name": "Finance & Accounting"}]
+    one = D.trend([{"day": "2026-11-02", "score": 61.24, "areas": {"C": 50, "F": None}}], areas)
+    assert one["say"] == "This is your first score. Your trend builds up each time you submit."
+    assert one["rows"] == [{"Submitted on": "2 Nov 2026", "Overall": "61.2%", "Compliance": "50%",
+                            "Finance & Accounting": "NA"}]
+    two = D.trend([{"day": "2026-11-02", "score": 61.24, "areas": {"C": 50, "F": None}},
+                   {"day": "2026-12-23", "score": 66.2, "areas": {"C": 47.4, "F": 80}}], areas)
+    assert two["say"] == "Up 5 points since 2 Nov 2026."
+    assert two["rows"][0] == {"Submitted on": "23 Dec 2026", "Overall": "66.2% (+5)", "Compliance": "47.4% (−2.6)",
+                              "Finance & Accounting": "80%"}  # newest first; no change shown against NA
+    same = D.trend([{"day": "2026-11-02", "score": 70, "areas": {}}, {"day": "2026-12-02", "score": 70, "areas": {}}], [])
+    assert same["say"] == "No change since 2 Nov 2026."
+    down = D.trend([{"day": "2026-11-02", "score": 71, "areas": {}}, {"day": "2026-12-02", "score": 70, "areas": {}}], [])
+    assert down["say"] == "Down 1 point since 2 Nov 2026."

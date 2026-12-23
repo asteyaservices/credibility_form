@@ -1,11 +1,10 @@
 """Question bank for the NGO credibility assessment (hard-coded).
 
-Copied from "v2 Credibility Assessment Web Forms Preview.html", with these rule fixes:
-- counts ("int") must be whole numbers
-- C42/C48 attendance uses 66% or more, like G12
-- G06 accepts 5 or 7 Board members
-- "gap" rules check the days between two dates (G05, G13, G15, C16-C20, R21, R22)
-- F02/F03 share an NA group: both cannot be NA
+Copied from "Credibility Assessment Web Forms Preview v1.8.html" (BANK), unchanged.
+Time limits stated in a parameter's own wording are in "time" (see scoring.timing):
+- due: the filing for a financial/calendar year must be done by a fixed date after it
+- within / workdays / month: the second date must be within so many days of the first
+- notice: the notice must be sent at least so many days before the meeting
 
 Field types: t text, d past date, e expiry date (must not have passed),
 eo expiry or "none", f any date, n number, p percent, tot/ben total and
@@ -24,22 +23,21 @@ MODULES = [{'id': 'C', 'name': 'Compliance'},
 
 QUESTIONS = [{'id': 'C01',
   'module': 'C',
-  'text': 'Valid Registration Certificate is available and annual renewal completed in case of Society. '
-          'Registration number available in the case of a Trust.',
+  'text': 'Valid Registration Certificate is available and annual renewal completed in case of Society. Registration '
+          'number available in the case of a Trust.',
   'meaning': 'The NGO must legally exist as a Trust, Society or Section 8 company and hold its registration '
-             'certificate. Societies must also complete the yearly renewal / annual filing that their '
-             "State's Registrar requires.",
+             "certificate. Societies must also complete the yearly renewal / annual filing that their State's "
+             'Registrar requires.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Registration number'},
              {'key': 'k2', 'type': 'd', 'label': 'Registration date'},
              {'key': 'k3', 'type': 'e', 'onlyFor': 'Society', 'label': 'Annual renewal valid until'}],
-  'note': 'State Societies Registration Act / Indian Trusts Act or State Public Trust Act / Companies Act '
-          '2013 s.8. Society renewal: as per State rules (annual in many States).'},
+  'note': 'State Societies Registration Act / Indian Trusts Act or State Public Trust Act / Companies Act 2013 s.8. '
+          'Society renewal: as per State rules (annual in many States).'},
  {'id': 'C02',
   'module': 'C',
   'text': 'Copy of MoA/ AoA/ Bye Law/ Trust Deed is Available',
-  'meaning': 'The founding document says what the NGO is for and how it is run: Trust Deed (Trust), '
-             'Memorandum and Bye-laws (Society), or MoA and AoA (Section 8 company). Every regulator and '
-             'donor asks for it.',
+  'meaning': 'The founding document says what the NGO is for and how it is run: Trust Deed (Trust), Memorandum and '
+             'Bye-laws (Society), or MoA and AoA (Section 8 company). Every regulator and donor asks for it.',
   'fields': [{'key': 'k1',
               'type': 's',
               'options': ['Trust Deed', 'MoA and Bye-Law', 'MoA and AoA'],
@@ -48,11 +46,11 @@ QUESTIONS = [{'id': 'C01',
   'note': 'Same Acts as C01. Amendments must be registered with the Registrar.'},
  {'id': 'C03',
   'module': 'C',
-  'text': 'Aims and objects of the Organization mentioned in MoA/Trust Deed come under the 7 Charitable '
-          'Purposes defined in Section 2 (15) of the Income Tax Act, 1961.',
-  'meaning': "Tax exemption is only available if the NGO's objects are 'charitable purposes' recognised in "
-             'income-tax law: relief of the poor, education, yoga, medical relief, environment, heritage, or '
-             'other general public utility.',
+  'text': 'Aims and objects of the Organization mentioned in MoA/Trust Deed come under the 7 Charitable Purposes '
+          'defined in Section 2 (15) of the Income Tax Act, 1961.',
+  'meaning': "Tax exemption is only available if the NGO's objects are 'charitable purposes' recognised in income-tax "
+             'law: relief of the poor, education, yoga, medical relief, environment, heritage, or other general public '
+             'utility.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Clause number of the objects in the document'},
              {'key': 'k2',
               'type': 's',
@@ -68,58 +66,58 @@ QUESTIONS = [{'id': 'C01',
  {'id': 'C04',
   'module': 'C',
   'text': 'Valid 12 AB Certificate is available',
-  'meaning': "Income-tax registration (earlier '12A/12AB', now s.332 of the Income-tax Act 2025) that makes "
-             "the NGO's income tax-exempt. It has an expiry date and must be renewed on time.",
+  'meaning': "Income-tax registration (earlier '12A/12AB', now s.332 of the Income-tax Act 2025) that makes the NGO's "
+             'income tax-exempt. It has an expiry date and must be renewed on time.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Registration number (URN)'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of order'},
              {'key': 'k3', 'type': 'e', 'label': 'Valid until'}],
-  'note': 'Income-tax Act 2025 s.332 (earlier s.12AB). Renewal at least 6 months before expiry. Validity 5 '
-          'years (10 years for smaller NPOs as per Finance Act 2025).'},
+  'note': 'Income-tax Act 2025 s.332 (earlier s.12AB). Renewal at least 6 months before expiry. Validity 5 years (10 '
+          'years for smaller NPOs as per Finance Act 2025).'},
  {'id': 'C05',
   'module': 'C',
   'text': 'Valid 80 G certificate is available',
-  'meaning': "Approval (earlier '80G', now s.354 of the Income-tax Act 2025) that lets donors claim a tax "
-             'deduction for donations. Without it, Indian donors get no tax benefit and many will not give.',
+  'meaning': "Approval (earlier '80G', now s.354 of the Income-tax Act 2025) that lets donors claim a tax deduction "
+             'for donations. Without it, Indian donors get no tax benefit and many will not give.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Approval number (URN)'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of order'},
              {'key': 'k3', 'type': 'e', 'label': 'Valid until'}],
-  'note': 'Income-tax Act 2025 s.354 (approval) and s.133 (donor deduction); earlier s.80G(5). Renewal at '
-          'least 6 months before expiry.'},
+  'note': 'Income-tax Act 2025 s.354 (approval) and s.133 (donor deduction); earlier s.80G(5). Renewal at least 6 '
+          'months before expiry.'},
  {'id': 'C06',
   'module': 'C',
-  'text': 'For Organisations with 80 G, form 10BD is submitted to the Income Tax Department before 31st May '
-          'following the previous financial year',
-  'meaning': 'Every NGO with donor-deduction approval must file a yearly statement of all donations '
-             'received, with donor PAN/ID. If it is not filed, donors cannot claim their deduction and late '
-             'fees/penalties apply.',
+  'text': 'For Organisations with 80 G, form 10BD is submitted to the Income Tax Department before 31st May following '
+          'the previous financial year',
+  'meaning': 'Every NGO with donor-deduction approval must file a yearly statement of all donations received, with '
+             'donor PAN/ID. If it is not filed, donors cannot claim their deduction and late fees/penalties apply.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Acknowledgement number'},
-             {'key': 'k2', 'type': 'd', 'label': 'Filing date'}],
+             {'key': 'k2', 'type': 'y', 'label': 'Financial year of the donations'},
+             {'key': 'k3', 'type': 'd', 'label': 'Filing date'}],
   'dependsOn': 'C05',
-  'note': 'Due 31 May after the financial year. Form 113 (Income-tax Rules 2026), earlier Form 10BD for FY '
-          '2025-26 and before.'},
+  'note': 'Due 31 May after the financial year. Form 113 (Income-tax Rules 2026), earlier Form 10BD for FY 2025-26 and '
+          'before.',
+  'time': {'kind': 'due', 'year': 'k2', 'date': 'k3', 'md': '05-31', 'after': 1}},
  {'id': 'C07',
   'module': 'C',
   'text': 'For Organisations with 80 G, form 10BE is shared with donors',
-  'meaning': 'After filing the donation statement, the portal generates a certificate for each donor. Donors '
-             'need it to claim their deduction.',
-  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of certificates issued', 'int': True},
+  'meaning': 'After filing the donation statement, the portal generates a certificate for each donor. Donors need it '
+             'to claim their deduction.',
+  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of certificates issued'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of last certificate'}],
   'dependsOn': 'C05',
   'note': 'Issue by 31 May, after filing Form 113 / 10BD.'},
  {'id': 'C08',
   'module': 'C',
   'text': 'Valid Darpan Registration certificate is available',
-  'meaning': 'Registration on the NITI Aayog NGO-Darpan portal gives the NGO a Unique ID. Government grants, '
-             'CSR registration and FCRA applications ask for it.',
+  'meaning': 'Registration on the NITI Aayog NGO-Darpan portal gives the NGO a Unique ID. Government grants, CSR '
+             'registration and FCRA applications ask for it.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Darpan unique ID'},
              {'key': 'k2', 'type': 'd', 'label': 'Registration date'}],
   'note': 'NGO-Darpan portal (NITI Aayog).'},
  {'id': 'C09',
   'module': 'C',
-  'text': "Organization's profile on NGO Darpan portal is updated with changes in Board members, "
-          'organization details',
-  'meaning': 'The Darpan profile must show current Board members, address and activities. Outdated profiles '
-             'are flagged by government departments and donors.',
+  'text': "Organization's profile on NGO Darpan portal is updated with changes in Board members, organization details",
+  'meaning': 'The Darpan profile must show current Board members, address and activities. Outdated profiles are '
+             'flagged by government departments and donors.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date profile was last updated'}],
   'dependsOn': 'C08',
   'note': 'Update whenever Board, address or key details change.',
@@ -127,41 +125,38 @@ QUESTIONS = [{'id': 'C01',
  {'id': 'C10',
   'module': 'C',
   'text': 'Valid PAN Card is available',
-  'meaning': "The NGO's own Permanent Account Number from the Income-tax Department. Needed for bank "
-             'accounts, tax filings and registrations.',
+  'meaning': "The NGO's own Permanent Account Number from the Income-tax Department. Needed for bank accounts, tax "
+             'filings and registrations.',
   'fields': [{'key': 'k1', 'type': 'pan', 'label': 'PAN of the organisation'}],
   'note': 'Income-tax Act 2025.'},
  {'id': 'C11',
   'module': 'C',
   'text': 'Valid FCRA is available',
-  'meaning': 'FCRA registration from the Ministry of Home Affairs is required before an NGO can accept any '
-             'foreign money. It is valid for 5 years and must be renewed. NGOs with no foreign funding mark '
-             'this NA (via the Profile).',
+  'meaning': 'FCRA registration from the Ministry of Home Affairs is required before an NGO can accept any foreign '
+             'money. It is valid for 5 years and must be renewed. NGOs with no foreign funding mark this NA (via the '
+             'Profile).',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'FCRA registration number'},
              {'key': 'k2', 'type': 'd', 'label': 'Registration or renewal date'},
              {'key': 'k3', 'type': 'e', 'label': 'Valid until'}],
   'autoNA': {'field': 'fc', 'is': 'No'},
-  'note': 'FCRA 2010; FCR Rules 2011 as amended (latest June 2026). Renewal FC-3C. From June 2026 renewal '
-          'also needs minimum foreign-fund utilisation of Rs 10 lakh over the 2 preceding FYs.'},
+  'note': 'FCRA 2010; FCR Rules 2011 as amended (latest June 2026). Renewal FC-3C. From June 2026 renewal also needs '
+          'minimum foreign-fund utilisation of Rs 10 lakh over the 2 preceding FYs.'},
  {'id': 'C12',
   'module': 'C',
   'text': 'Administrative expenses of FC funds does not exceed 20%.',
-  'meaning': 'No more than 20% of the foreign contribution received in a year may be spent on administration '
-             '(salaries of management, office rent, accounting, travel of Board, etc.).',
+  'meaning': 'No more than 20% of the foreign contribution received in a year may be spent on administration (salaries '
+             'of management, office rent, accounting, travel of Board, etc.).',
   'fields': [{'key': 'k1', 'type': 'y', 'label': 'Financial year'},
-             {'key': 'k2',
-              'type': 'p',
-              'limit': ['<=', 20],
-              'label': 'Administrative expenses as % of FC funds'}],
+             {'key': 'k2', 'type': 'p', 'limit': ['<=', 20], 'label': 'Administrative expenses as % of FC funds'}],
   'dependsOn': 'C11',
-  'note': 'FCRA s.8(1)(b); Rule 5. Unspent admin allowance can be carried to the next FY (from 1 Jan 2025). '
-          'Penalty for excess applies.'},
+  'note': 'FCRA s.8(1)(b); Rule 5. Unspent admin allowance can be carried to the next FY (from 1 Jan 2025). Penalty '
+          'for excess applies.'},
  {'id': 'C13',
   'module': 'C',
-  'text': 'Prior approval taken from Ministry of Home Affairs if administrative expenses exceeded the limit '
-          'of 20% if any',
-  'meaning': 'If admin spending from foreign funds went above 20%, prior approval from the Central '
-             'Government was needed. This item only applies when the 20% limit was crossed.',
+  'text': 'Prior approval taken from Ministry of Home Affairs if administrative expenses exceeded the limit of 20% if '
+          'any',
+  'meaning': 'If admin spending from foreign funds went above 20%, prior approval from the Central Government was '
+             'needed. This item only applies when the 20% limit was crossed.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Approval letter number'},
              {'key': 'k2', 'type': 'd', 'label': 'Approval date'}],
   'dependsOn': 'C11',
@@ -169,19 +164,20 @@ QUESTIONS = [{'id': 'C01',
   'note': 'FCRA s.8(1)(b). Applies only if C12 is Not Available.'},
  {'id': 'C14',
   'module': 'C',
-  'text': 'Annual filing of FCRA reports to Ministry of Home Affairs completed by 31st December of the '
-          'following Financial Year.',
-  'meaning': 'Every FCRA-registered NGO must file an annual return of foreign money received and spent, with '
-             'audited FC accounts, even if no foreign money came in that year.',
+  'text': 'Annual filing of FCRA reports to Ministry of Home Affairs completed by 31st December of the following '
+          'Financial Year.',
+  'meaning': 'Every FCRA-registered NGO must file an annual return of foreign money received and spent, with audited '
+             'FC accounts, even if no foreign money came in that year.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Acknowledgement number'},
              {'key': 'k2', 'type': 'y', 'label': 'Financial year filed'},
              {'key': 'k3', 'type': 'd', 'label': 'Filing date'}],
   'dependsOn': 'C11',
-  'note': 'FC-4 due 31 December after the financial year.'},
+  'note': 'FC-4 due 31 December after the financial year.',
+  'time': {'kind': 'due', 'year': 'k2', 'date': 'k3', 'md': '12-31', 'after': 1}},
  {'id': 'C15',
   'module': 'C',
-  'text': 'Annual FCRA accounts (with details of Money received from FCRA accounts) are published in the '
-          'website of the Organization.',
+  'text': 'Annual FCRA accounts (with details of Money received from FCRA accounts) are published in the website of '
+          'the Organization.',
   'meaning': "Details of foreign contribution received and used must be shown publicly on the NGO's website.",
   'fields': [{'key': 'k1', 'type': 'u', 'label': 'Web page where the accounts are published'},
              {'key': 'k2', 'type': 'y', 'label': 'Financial year published'}],
@@ -190,108 +186,97 @@ QUESTIONS = [{'id': 'C01',
  {'id': 'C16',
   'module': 'C',
   'text': 'Intimation of change in name/address of the Organization submitted in Form FC-6A within 45 days',
-  'meaning': 'If the NGO changes its name or registered address (within the same State), MHA must be told in '
-             'Form FC-6A within 45 days. Mark NA if there was no such change.',
+  'meaning': 'If the NGO changes its name or registered address (within the same State), MHA must be told in Form '
+             'FC-6A within 45 days. Mark NA if there was no such change.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'FC-6A acknowledgement number'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of change'},
-             {'key': 'k3',
-              'type': 'd',
-              'label': 'Filing date',
-              'gap': {'from': 'k2', 'min': 0, 'max': 45, 'unit': 'days'}}],
+             {'key': 'k3', 'type': 'd', 'label': 'Filing date'}],
   'dependsOn': 'C11',
   'note': 'FC-6A within 45 days of the change.',
-  'naAllowed': True},
+  'naAllowed': True,
+  'time': {'kind': 'within', 'from': 'k2', 'to': 'k3', 'days': 45}},
  {'id': 'C17',
   'module': 'C',
-  'text': 'Intimation of change of nature, aims and objects and registration with local/relevant authorities '
-          'in respect of the Organization in form FC-6B submitted within 45 days.',
-  'meaning': "Any change in the NGO's nature, aims or objects, or its local registration, must be reported "
-             'to MHA in FC-6B within 45 days. From June 2026, existing associations must also file FC-6F '
-             '(approved purposes and States/UTs).',
+  'text': 'Intimation of change of nature, aims and objects and registration with local/relevant authorities in '
+          'respect of the Organization in form FC-6B submitted within 45 days.',
+  'meaning': "Any change in the NGO's nature, aims or objects, or its local registration, must be reported to MHA in "
+             'FC-6B within 45 days. From June 2026, existing associations must also file FC-6F (approved purposes and '
+             'States/UTs).',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'FC-6B acknowledgement number'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of change'},
-             {'key': 'k3',
-              'type': 'd',
-              'label': 'Filing date',
-              'gap': {'from': 'k2', 'min': 0, 'max': 45, 'unit': 'days'}}],
+             {'key': 'k3', 'type': 'd', 'label': 'Filing date'}],
   'dependsOn': 'C11',
   'note': 'FC-6B within 45 days; FC-6F deadline 21 Jun 2027 (FCRR Amendment Rules 2026).',
-  'naAllowed': True},
+  'naAllowed': True,
+  'time': {'kind': 'within', 'from': 'k2', 'to': 'k3', 'days': 45}},
  {'id': 'C18',
   'module': 'C',
   'text': 'Intimation of change in FCRA designated bank account submitted in form FC-6C within 45 days.',
-  'meaning': 'If the FCRA designated bank account (SBI, New Delhi Main Branch) changes, MHA must be told in '
-             'FC-6C within 45 days. Mark NA if there was no change.',
+  'meaning': 'If the FCRA designated bank account (SBI, New Delhi Main Branch) changes, MHA must be told in FC-6C '
+             'within 45 days. Mark NA if there was no change.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'FC-6C acknowledgement number'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of change'},
-             {'key': 'k3',
-              'type': 'd',
-              'label': 'Filing date',
-              'gap': {'from': 'k2', 'min': 0, 'max': 45, 'unit': 'days'}}],
+             {'key': 'k3', 'type': 'd', 'label': 'Filing date'}],
   'dependsOn': 'C11',
   'note': 'FC-6C within 45 days of the change.',
-  'naAllowed': True},
+  'naAllowed': True,
+  'time': {'kind': 'within', 'from': 'k2', 'to': 'k3', 'days': 45}},
  {'id': 'C19',
   'module': 'C',
   'text': 'Intimation of opening FCRA utilization account in form FC-6D submitted within 45 days',
-  'meaning': 'Opening or changing an additional FCRA utilisation account must be reported in FC-6D within 45 '
-             'days. Mark NA if none opened.',
+  'meaning': 'Opening or changing an additional FCRA utilisation account must be reported in FC-6D within 45 days. '
+             'Mark NA if none opened.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'FC-6D acknowledgement number'},
              {'key': 'k2', 'type': 'd', 'label': 'Date account was opened'},
-             {'key': 'k3',
-              'type': 'd',
-              'label': 'Filing date',
-              'gap': {'from': 'k2', 'min': 0, 'max': 45, 'unit': 'days'}}],
+             {'key': 'k3', 'type': 'd', 'label': 'Filing date'}],
   'dependsOn': 'C11',
   'note': 'FC-6D within 45 days.',
-  'naAllowed': True},
+  'naAllowed': True,
+  'time': {'kind': 'within', 'from': 'k2', 'to': 'k3', 'days': 45}},
  {'id': 'C20',
   'module': 'C',
   'text': 'Intimation of change in Key members (Board members) in form FC-6E submitted within 45 days',
-  'meaning': 'A change in key functionaries/Board members must be reported to MHA in FC-6E within 45 days. '
-             'Mark NA if there was no change.',
+  'meaning': 'A change in key functionaries/Board members must be reported to MHA in FC-6E within 45 days. Mark NA if '
+             'there was no change.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'FC-6E acknowledgement number'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of change'},
-             {'key': 'k3',
-              'type': 'd',
-              'label': 'Filing date',
-              'gap': {'from': 'k2', 'min': 0, 'max': 45, 'unit': 'days'}}],
+             {'key': 'k3', 'type': 'd', 'label': 'Filing date'}],
   'dependsOn': 'C11',
   'note': 'FC-6E within 45 days of the change (check the exact trigger on fcraonline.nic.in).',
-  'naAllowed': True},
+  'naAllowed': True,
+  'time': {'kind': 'within', 'from': 'k2', 'to': 'k3', 'days': 45}},
  {'id': 'C21',
   'module': 'C',
   'text': 'Valid TAN Number is available',
-  'meaning': 'Tax Deduction Account Number is needed by any organisation that deducts tax at source (TDS) '
-             'from salaries, professionals or contractors.',
+  'meaning': 'Tax Deduction Account Number is needed by any organisation that deducts tax at source (TDS) from '
+             'salaries, professionals or contractors.',
   'fields': [{'key': 'k1', 'type': 'tan', 'label': 'TAN of the organisation'}],
   'note': 'Income-tax Act 2025. TAN has no expiry.'},
  {'id': 'C22',
   'module': 'C',
-  'text': 'TDS registration and filing for current year is completed for eligible members (Staff, '
-          'professionals, Vendors, Contractors etc) and remitted to the Union Government',
-  'meaning': 'When paying salaries above the tax limit, professional fees, rent or contract payments above '
-             'thresholds, the NGO must deduct tax, deposit it and file quarterly TDS returns.',
+  'text': 'TDS registration and filing for current year is completed for eligible members (Staff, professionals, '
+          'Vendors, Contractors etc) and remitted to the Union Government',
+  'meaning': 'When paying salaries above the tax limit, professional fees, rent or contract payments above thresholds, '
+             'the NGO must deduct tax, deposit it and file quarterly TDS returns.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Acknowledgement number of the latest TDS return'},
              {'key': 'k2', 'type': 't', 'label': 'Quarter covered'},
              {'key': 'k3', 'type': 'd', 'label': 'Filing date'}],
-  'note': 'Quarterly TDS returns (Forms 138/140 under Rules 2026, earlier 24Q/26Q). Deposit by 7th of next '
-          'month.'},
+  'note': 'Quarterly TDS returns (Forms 138/140 under Rules 2026, earlier 24Q/26Q). Deposit by 7th of next month.'},
  {'id': 'C23',
   'module': 'C',
   'text': 'Professional Tax registration is done by the organization.',
-  'meaning': 'Professional Tax is a State tax on salaries. Where the State levies it, the employer must '
-             'register and deduct it. Mark NA if the State has no PT.',
+  'meaning': 'Professional Tax is a State tax on salaries. Where the State levies it, the employer must register and '
+             'deduct it. Mark NA if the State has no PT.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Professional Tax registration number'},
              {'key': 'k2', 'type': 'd', 'label': 'Registration date'}],
   'note': 'State Professional Tax Act (varies by State).',
   'naAllowed': True},
  {'id': 'C24',
   'module': 'C',
-  'text': 'Deduction from eligible staff is done and remittance completed. Filing has been done by the '
-          'organization for the year.',
-  'meaning': 'After PT registration, the NGO must deduct PT from eligible salaries every month, pay it to '
-             'the State and file returns.',
+  'text': 'Deduction from eligible staff is done and remittance completed. Filing has been done by the organization '
+          'for the year.',
+  'meaning': 'After PT registration, the NGO must deduct PT from eligible salaries every month, pay it to the State '
+             'and file returns.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Latest payment challan number'},
              {'key': 'k2', 'type': 'd', 'label': 'Payment date'}],
   'dependsOn': 'C23',
@@ -299,19 +284,18 @@ QUESTIONS = [{'id': 'C01',
  {'id': 'C25',
   'module': 'C',
   'text': 'GST Registration completed for NGOs with commercial activities > 40 lacs.',
-  'meaning': "GST registration is needed only if the NGO's taxable commercial supplies (sale of "
-             'goods/services) cross the threshold. Most grant and donation income is not a supply. Mark NA '
-             '(via the Profile) if below the threshold.',
-  'fields': [{'key': 'k1', 'type': 'gst', 'label': 'GSTIN'},
-             {'key': 'k2', 'type': 'd', 'label': 'Registration date'}],
+  'meaning': "GST registration is needed only if the NGO's taxable commercial supplies (sale of goods/services) cross "
+             'the threshold. Most grant and donation income is not a supply. Mark NA (via the Profile) if below the '
+             'threshold.',
+  'fields': [{'key': 'k1', 'type': 'gst', 'label': 'GSTIN'}, {'key': 'k2', 'type': 'd', 'label': 'Registration date'}],
   'autoNA': {'field': 'gst', 'is': 'No'},
-  'note': 'CGST Act s.22. Threshold Rs 20 lakh for services (Rs 10 lakh in special category States). Rs 40 '
-          'lakh only for goods-only suppliers. Note: the Feb 2025 text says 40 lakh.'},
+  'note': 'CGST Act s.22. Threshold Rs 20 lakh for services (Rs 10 lakh in special category States). Rs 40 lakh only '
+          'for goods-only suppliers. Note: the Feb 2025 text says 40 lakh.'},
  {'id': 'C26',
   'module': 'C',
   'text': 'External Auditor is appointed with the approval of Board and appointment letter is issued.',
-  'meaning': "The NGO's accounts must be audited by an independent Chartered Accountant appointed by the "
-             'Board, with an engagement/appointment letter.',
+  'meaning': "The NGO's accounts must be audited by an independent Chartered Accountant appointed by the Board, with "
+             'an engagement/appointment letter.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of Board resolution'},
              {'key': 'k2', 'type': 't', 'label': 'Name of auditor or firm'},
              {'key': 'k3', 'type': 'd', 'label': 'Appointment letter date'}],
@@ -319,38 +303,40 @@ QUESTIONS = [{'id': 'C01',
  {'id': 'C27',
   'module': 'C',
   'text': 'Auditing completed before 31st August for the last Financial Year/ as per Govt order',
-  'meaning': 'The yearly audit of the last financial year should be finished early enough to file the tax '
-             'audit report and return on time. The assessment standard is 31 August.',
-  'fields': [{'key': 'k1', 'type': 'd', 'label': 'Audit report date'},
-             {'key': 'k2', 'type': 't', 'label': 'UDIN of the audit report'}],
+  'meaning': 'The yearly audit of the last financial year should be finished early enough to file the tax audit report '
+             'and return on time. The assessment standard is 31 August.',
+  'fields': [{'key': 'k1', 'type': 'y', 'label': 'Financial year audited'},
+             {'key': 'k2', 'type': 'd', 'label': 'Audit report date'},
+             {'key': 'k3', 'type': 't', 'label': 'UDIN of the audit report'}],
   'dependsOn': 'C26',
-  'note': 'Statutory audit report due 30 Sep (Form 112). 31 Aug is an internal standard.'},
+  'note': 'Statutory audit report due 30 Sep (Form 112). 31 Aug is an internal standard.',
+  'time': {'kind': 'due', 'year': 'k1', 'date': 'k2', 'md': '08-31', 'after': 1}},
  {'id': 'C28',
   'module': 'C',
-  'text': 'Report in form 10B is submitted by 30th September if the organization has: a) exceeding the '
-          'income threshhold of 5 crore b) receiving foreign contribution c) using income outside India.',
-  'meaning': "The CA's audit report for income-tax must be filed online. From tax year 2026-27 all "
-             'registered NPOs use one form (Form 112) instead of 10B/10BB.',
+  'text': 'Report in form 10B is submitted by 30th September if the organization has: a) exceeding the income '
+          'threshhold of 5 crore b) receiving foreign contribution c) using income outside India.',
+  'meaning': "The CA's audit report for income-tax must be filed online. From tax year 2026-27 all registered NPOs use "
+             'one form (Form 112) instead of 10B/10BB.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Acknowledgement number'},
-             {'key': 'k2', 'type': 'd', 'label': 'Filing date'}],
-  'note': 'Form 112 (earlier 10B/10BB) due 30 Sep after the year. For FY 2025-26 the date was extended to 21 '
-          'Oct 2026 (Circular 7/2026).',
-  'naAllowed': True},
+             {'key': 'k2', 'type': 'y', 'label': 'Financial year filed'},
+             {'key': 'k3', 'type': 'd', 'label': 'Filing date'}],
+  'note': 'Form 112 (earlier 10B/10BB) due 30 Sep after the year. Government extensions are not counted.',
+  'naAllowed': True,
+  'time': {'kind': 'due', 'year': 'k2', 'date': 'k3', 'md': '09-30', 'after': 1}},
  {'id': 'C29',
   'module': 'C',
   'text': '85% of annual income was spent in the same financial year.',
-  'meaning': "At least 85% of each year's income must be spent on the NGO's charitable objects in the same "
-             'year. Any shortfall must be formally accumulated (see C30), or it becomes taxable.',
+  'meaning': "At least 85% of each year's income must be spent on the NGO's charitable objects in the same year. Any "
+             'shortfall must be formally accumulated (see C30), or it becomes taxable.',
   'fields': [{'key': 'k1', 'type': 'y', 'label': 'Financial year'},
              {'key': 'k2', 'type': 'p', 'limit': ['>=', 85], 'label': 'Income spent as % of annual income'}],
-  'note': 'Income-tax Act 2025 (earlier s.11(1)(a)). Note: the Feb 2025 scoring gives 0 here even when the '
-          'shortfall is lawfully accumulated.'},
+  'note': 'Income-tax Act 2025 (earlier s.11(1)(a)). Note: the Feb 2025 scoring gives 0 here even when the shortfall '
+          'is lawfully accumulated.'},
  {'id': 'C30',
   'module': 'C',
   'text': 'If you have spent less than 85% , Form 10 is to be filed',
-  'meaning': 'If less than 85% was spent, the NGO can legally set aside the balance for a specific purpose '
-             'for up to 5 years by filing a notice of accumulation. This item applies only if C29 is Not '
-             'Available.',
+  'meaning': 'If less than 85% was spent, the NGO can legally set aside the balance for a specific purpose for up to 5 '
+             'years by filing a notice of accumulation. This item applies only if C29 is Not Available.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Acknowledgement number'},
              {'key': 'k2', 'type': 'd', 'label': 'Filing date'}],
   'onlyIfNotMet': 'C29',
@@ -358,48 +344,47 @@ QUESTIONS = [{'id': 'C01',
  {'id': 'C31',
   'module': 'C',
   'text': 'IT Returns filed by 31st October for the previous Financial Year with the approval of Board',
-  'meaning': 'The NGO must file its income-tax return (ITR-7 / NPO return) every year, approved by the '
-             'Board, even if no tax is payable.',
+  'meaning': 'The NGO must file its income-tax return (ITR-7 / NPO return) every year, approved by the Board, even if '
+             'no tax is payable.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Acknowledgement number'},
              {'key': 'k2', 'type': 'y', 'label': 'Financial year filed'},
              {'key': 'k3', 'type': 'd', 'label': 'Filing date'}],
-  'note': 'Audited NPOs: 31 October after the year (Income-tax Act 2025 s.263).'},
+  'note': 'Audited NPOs: 31 October after the year (Income-tax Act 2025 s.263).',
+  'time': {'kind': 'due', 'year': 'k2', 'date': 'k3', 'md': '10-31', 'after': 1}},
  {'id': 'C32',
   'module': 'C',
   'text': 'Full time employees are paid Minimum Wages as per state regulation.',
-  'meaning': 'Every employee must be paid at least the minimum wage notified by the State for their skill '
-             'category (unskilled, semi-skilled, skilled, highly skilled).',
+  'meaning': 'Every employee must be paid at least the minimum wage notified by the State for their skill category '
+             '(unskilled, semi-skilled, skilled, highly skilled).',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of the State wage notification followed'},
              {'key': 'k2', 'type': 'n', 'label': 'Lowest monthly wage paid to full-time staff (Rs)'}],
   'note': 'Code on Wages 2019 (in force 21 Nov 2025) and State minimum wage notifications.'},
  {'id': 'C33',
   'module': 'C',
   'text': 'PF covered for organisations with 20+ Staff',
-  'meaning': 'Provident Fund registration is mandatory once the NGO has 20 or more employees. Mark NA (via '
-             'the Profile) if fewer than 20.',
+  'meaning': 'Provident Fund registration is mandatory once the NGO has 20 or more employees. Mark NA (via the '
+             'Profile) if fewer than 20.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'PF establishment code'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of last PF payment'}],
   'autoNA': {'field': 'employees', 'below': 20},
   'note': 'Code on Social Security 2020 (in force 21 Nov 2025). Threshold 20 employees.'},
  {'id': 'C34',
   'module': 'C',
-  'text': 'ESI covered for all the staff drawing monthly salary of less than INR 21000 (minimum number of '
-          'employees as applicable to the respective state)',
-  'meaning': 'ESI (health insurance) is mandatory for establishments with 10 or more employees and covers '
-             'employees earning up to the wage ceiling. Mark NA (via the Profile) if fewer than 10 '
-             'employees.',
+  'text': 'ESI covered for all the staff drawing monthly salary of less than INR 21000 (minimum number of employees as '
+          'applicable to the respective state)',
+  'meaning': 'ESI (health insurance) is mandatory for establishments with 10 or more employees and covers employees '
+             'earning up to the wage ceiling. Mark NA (via the Profile) if fewer than 10 employees.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'ESI employer code'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of last ESI payment'}],
   'autoNA': {'field': 'employees', 'below': 10},
-  'note': 'Code on Social Security 2020. Threshold 10 employees, now pan-India. Wage ceiling Rs 21,000/month '
-          '(Rs 25,000 for persons with disability): verify current notification.'},
+  'note': 'Code on Social Security 2020. Threshold 10 employees, now pan-India. Wage ceiling Rs 21,000/month (Rs '
+          '25,000 for persons with disability): verify current notification.'},
  {'id': 'C35',
   'module': 'C',
-  'text': 'Organisation has registered with concerned Government Departments based on program relevance (eg: '
-          'CWC, Disability Commissioner, MSJE etc)',
-  'meaning': 'Some activities need a licence or registration from the relevant department, for example a '
-             "children's home with the CWC/JJ Act authorities, or disability work with the State Disability "
-             'Commissioner.',
+  'text': 'Organisation has registered with concerned Government Departments based on program relevance (eg: CWC, '
+          'Disability Commissioner, MSJE etc)',
+  'meaning': "Some activities need a licence or registration from the relevant department, for example a children's "
+             'home with the CWC/JJ Act authorities, or disability work with the State Disability Commissioner.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Department name'},
              {'key': 'k2', 'type': 't', 'label': 'Registration or licence number'},
              {'key': 'k3', 'type': 'eo', 'label': 'Valid until'}],
@@ -407,41 +392,40 @@ QUESTIONS = [{'id': 'C01',
   'naAllowed': True},
  {'id': 'C36',
   'module': 'C',
-  'text': 'Annual Reports with financial (Audit statements) and donor details published for last year - by '
-          '30 October of this year.',
-  'meaning': 'An annual report covering activities, audited financials and donor details, published for '
-             'stakeholders. The assessment standard is 30 October.',
+  'text': 'Annual Reports with financial (Audit statements) and donor details published for last year - by 30 October '
+          'of this year.',
+  'meaning': 'An annual report covering activities, audited financials and donor details, published for stakeholders. '
+             'The assessment standard is 30 October.',
   'fields': [{'key': 'k1', 'type': 'y', 'label': 'Year of annual report'},
              {'key': 'k2', 'type': 'd', 'label': 'Date published'}],
-  'note': 'Good-practice standard (not a statutory due date).'},
+  'note': 'Good-practice standard (not a statutory due date).',
+  'time': {'kind': 'due', 'year': 'k1', 'date': 'k2', 'md': '10-30', 'after': 1}},
  {'id': 'C37',
   'module': 'C',
-  'text': 'Registration of NGO with MCA portal for undertaking CSR Activities is completed and CSR 1 Form '
-          'available.',
-  'meaning': 'To receive CSR funds from companies, the NGO must register with the Ministry of Corporate '
-             'Affairs and get a CSR-1 registration number. Mark NA if the NGO will not seek CSR funds.',
+  'text': 'Registration of NGO with MCA portal for undertaking CSR Activities is completed and CSR 1 Form available.',
+  'meaning': 'To receive CSR funds from companies, the NGO must register with the Ministry of Corporate Affairs and '
+             'get a CSR-1 registration number. Mark NA if the NGO will not seek CSR funds.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'CSR registration number'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of registration'}],
   'note': 'Companies (CSR Policy) Rules 2014, Rule 4(2).',
   'naAllowed': True},
  {'id': 'C38',
   'module': 'C',
-  'text': 'PoSH Policy approved by Board with key requirements such as Internal Committee, Quarterly '
-          'meetings, Awareness programs, Annual report filing with District Magistrate adhered to.',
-  'meaning': 'A Board-approved policy on preventing sexual harassment at the workplace, covering the '
-             'Internal Committee, complaints procedure, awareness and annual reporting.',
+  'text': 'PoSH Policy approved by Board with key requirements such as Internal Committee, Quarterly meetings, '
+          'Awareness programs, Annual report filing with District Magistrate adhered to.',
+  'meaning': 'A Board-approved policy on preventing sexual harassment at the workplace, covering the Internal '
+             'Committee, complaints procedure, awareness and annual reporting.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of Board approval'},
              {'key': 'k2', 'type': 'yr', 'label': 'Year of last review'}],
   'note': 'PoSH Act 2013. Internal Committee mandatory with 10+ employees.'},
  {'id': 'C39',
   'module': 'C',
-  'text': 'PoSH Committee is formed as per the norms and separate Email and contact number is provided for '
-          'receiving complaints.',
-  'meaning': 'An Internal Committee, with a woman Presiding Officer, at least half women members and one '
-             'external member, to receive complaints. A separate email and phone number are needed for '
-             'complaints.',
+  'text': 'PoSH Committee is formed as per the norms and separate Email and contact number is provided for receiving '
+          'complaints.',
+  'meaning': 'An Internal Committee, with a woman Presiding Officer, at least half women members and one external '
+             'member, to receive complaints. A separate email and phone number are needed for complaints.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of Board resolution'},
-             {'key': 'k2', 'type': 'n', 'label': 'Number of committee members', 'int': True},
+             {'key': 'k2', 'type': 'n', 'label': 'Number of committee members'},
              {'key': 'k3', 'type': 'em', 'label': 'Complaint email ID'}],
   'note': 'PoSH Act 2013 s.4.'},
  {'id': 'C40',
@@ -449,51 +433,50 @@ QUESTIONS = [{'id': 'C01',
   'text': 'PoSH Committee has created awareness among staff / partners / vendors about PoSH Policy.',
   'meaning': 'Staff, partners and vendors must be told about the PoSH policy and how to complain.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of last awareness session'},
-             {'key': 'k2', 'type': 'n', 'label': 'Number of people who attended', 'int': True}],
+             {'key': 'k2', 'type': 'n', 'label': 'Number of people who attended'}],
   'note': 'PoSH Act 2013 s.19.'},
  {'id': 'C41',
   'module': 'C',
-  'text': 'Posters creating awareness on PoSH and prevention of sexual harasssment are displayed in the '
-          'office premises',
-  'meaning': 'Posters stating that sexual harassment is prohibited, the penalties, and IC contact details '
-             'must be displayed in visible places.',
+  'text': 'Posters creating awareness on PoSH and prevention of sexual harasssment are displayed in the office '
+          'premises',
+  'meaning': 'Posters stating that sexual harassment is prohibited, the penalties, and IC contact details must be '
+             'displayed in visible places.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date posters were last checked'},
              {'key': 'k2', 'type': 't', 'label': 'Where they are displayed'}],
   'note': 'PoSH Act 2013 s.19(b).'},
  {'id': 'C42',
   'module': 'C',
-  'text': 'PoSH committee meeting conducted in the last quarter and attendance in the meeting was greater '
-          'than 66%',
-  'meaning': 'The IC should meet every quarter, with at least two-thirds of members attending, to show it is '
-             'active.',
+  'text': 'PoSH committee meeting conducted in the last quarter and attendance in the meeting was greater than 66%',
+  'meaning': 'The IC should meet every quarter, with at least two-thirds of members attending, to show it is active.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of last committee meeting'},
-             {'key': 'k2', 'type': 'p', 'limit': ['>=', 66], 'label': 'Attendance %'}],
+             {'key': 'k2', 'type': 'p', 'limit': ['>', 66], 'label': 'Attendance %'}],
   'note': 'Assessment standard (quarterly; attendance >66%).'},
  {'id': 'C43',
   'module': 'C',
-  'text': 'PoSH annual report filing with District Magistrate or District Collector completed by 31st '
-          'January.',
-  'meaning': 'The IC must send an annual report of complaints received and disposed of to the District '
-             'Officer, even if there were zero complaints.',
-  'fields': [{'key': 'k1', 'type': 'd', 'label': 'Filing date'},
-             {'key': 'k2', 'type': 't', 'label': 'Acknowledgement or inward number'}],
-  'note': 'PoSH Act s.21. Commonly due 31 January (check the district notification).'},
+  'text': 'PoSH annual report filing with District Magistrate or District Collector completed by 31st January.',
+  'meaning': 'The IC must send an annual report of complaints received and disposed of to the District Officer, even '
+             'if there were zero complaints.',
+  'fields': [{'key': 'k1', 'type': 'yr', 'label': 'Calendar year of the report'},
+             {'key': 'k2', 'type': 'd', 'label': 'Filing date'},
+             {'key': 'k3', 'type': 't', 'label': 'Acknowledgement or inward number'}],
+  'note': 'PoSH Act s.21. Commonly due 31 January (check the district notification).',
+  'time': {'kind': 'due', 'year': 'k1', 'date': 'k2', 'md': '01-31', 'after': 1}},
  {'id': 'C44',
   'module': 'C',
-  'text': 'Child Protection Policy approved by Board with key requirements Child Protection Committee '
-          'formation, Quarterly meeting of CPP committee, Awareness generation are adhered to.',
-  'meaning': 'A Board-approved Child Protection Policy setting out how the NGO keeps children safe, '
-             'including the CP Committee, quarterly meetings and awareness.',
+  'text': 'Child Protection Policy approved by Board with key requirements Child Protection Committee formation, '
+          'Quarterly meeting of CPP committee, Awareness generation are adhered to.',
+  'meaning': 'A Board-approved Child Protection Policy setting out how the NGO keeps children safe, including the CP '
+             'Committee, quarterly meetings and awareness.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of Board approval'},
              {'key': 'k2', 'type': 'yr', 'label': 'Year of last review'}],
   'note': 'POCSO Act 2012 (mandatory reporting), JJ Act 2015, donor safeguarding norms.'},
  {'id': 'C45',
   'module': 'C',
-  'text': 'Child Protection Committee is formed as per the norms and separate email and contact number '
-          'provided for receiving complaints',
+  'text': 'Child Protection Committee is formed as per the norms and separate email and contact number provided for '
+          'receiving complaints',
   'meaning': 'A Child Protection Committee with a dedicated email and phone number for reporting concerns.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of Board resolution'},
-             {'key': 'k2', 'type': 'n', 'label': 'Number of committee members', 'int': True},
+             {'key': 'k2', 'type': 'n', 'label': 'Number of committee members'},
              {'key': 'k3', 'type': 'em', 'label': 'Complaint email ID'}],
   'note': 'Organisational standard aligned to POCSO reporting duty.'},
  {'id': 'C46',
@@ -501,174 +484,180 @@ QUESTIONS = [{'id': 'C01',
   'text': 'Child Protection Committee has created awareness among staff / partners / vendors on CP Policy.',
   'meaning': 'Staff, partners and vendors must be trained on the Child Protection Policy.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of last awareness session'},
-             {'key': 'k2', 'type': 'n', 'label': 'Number of people who attended', 'int': True}],
+             {'key': 'k2', 'type': 'n', 'label': 'Number of people who attended'}],
   'note': 'Organisational standard.'},
  {'id': 'C47',
   'module': 'C',
-  'text': 'Posters creating awareness and prevention of child abuse are displayed prominently in the office '
-          'premises',
-  'meaning': 'Posters on preventing child abuse and how to report it (including Childline 1098) are '
-             'displayed.',
+  'text': 'Posters creating awareness and prevention of child abuse are displayed prominently in the office premises',
+  'meaning': 'Posters on preventing child abuse and how to report it (including Childline 1098) are displayed.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date posters were last checked'},
              {'key': 'k2', 'type': 't', 'label': 'Where they are displayed'}],
   'note': 'Organisational standard.'},
  {'id': 'C48',
   'module': 'C',
-  'text': 'CPP committee meeting conducted in the last quarter and attendance in meetings was greater than '
-          '66%',
+  'text': 'CPP committee meeting conducted in the last quarter and attendance in meetings was greater than 66%',
   'meaning': 'The CP Committee should meet every quarter, with at least two-thirds attendance.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of last committee meeting'},
-             {'key': 'k2', 'type': 'p', 'limit': ['>=', 66], 'label': 'Attendance %'}],
+             {'key': 'k2', 'type': 'p', 'limit': ['>', 66], 'label': 'Attendance %'}],
   'note': 'Assessment standard (quarterly; attendance >66%).'},
  {'id': 'C50',
   'module': 'C',
-  'text': 'Sec 8 companies: Filing of financial statements in form AOC-4 with Registrar of Companies '
-          'completed within 30 days of the Annual General Meeting',
-  'meaning': 'Section 8 companies must file their audited financial statements with the Registrar of '
-             'Companies in Form AOC-4 within 30 days of the AGM.',
+  'text': 'Sec 8 companies: Filing of financial statements in form AOC-4 with Registrar of Companies completed within '
+          '30 days of the Annual General Meeting',
+  'meaning': 'Section 8 companies must file their audited financial statements with the Registrar of Companies in Form '
+             'AOC-4 within 30 days of the AGM.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'SRN of AOC-4'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of Annual General Meeting'},
              {'key': 'k3', 'type': 'd', 'label': 'Filing date'}],
   'autoNA': {'field': 'legal', 'not': 'Section 8 company'},
-  'note': 'Companies Act 2013 s.137. Within 30 days of the AGM.'},
+  'note': 'Companies Act 2013 s.137. Within 30 days of the AGM.',
+  'time': {'kind': 'within', 'from': 'k2', 'to': 'k3', 'days': 30}},
  {'id': 'C51',
   'module': 'C',
-  'text': 'Section 8 companies: Annual Return filed with the Registrar in MGT-7 form within 60 days of the '
-          'Annual General meeting',
-  'meaning': 'Section 8 companies must file their annual return (members, directors, meetings) in MGT-7/7A '
-             'within 60 days of the AGM.',
+  'text': 'Section 8 companies: Annual Return filed with the Registrar in MGT-7 form within 60 days of the Annual '
+          'General meeting',
+  'meaning': 'Section 8 companies must file their annual return (members, directors, meetings) in MGT-7/7A within 60 '
+             'days of the AGM.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'SRN of MGT-7'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of Annual General Meeting'},
              {'key': 'k3', 'type': 'd', 'label': 'Filing date'}],
   'autoNA': {'field': 'legal', 'not': 'Section 8 company'},
-  'note': 'Companies Act 2013 s.92. Within 60 days of the AGM.'},
+  'note': 'Companies Act 2013 s.92. Within 60 days of the AGM.',
+  'time': {'kind': 'within', 'from': 'k2', 'to': 'k3', 'days': 60}},
  {'id': 'C52',
   'module': 'C',
-  'text': 'Intimate the Registrar of Companies about the appointment of first auditor in form number ADT-1 '
-          'within 30 days of the Company incorporation and within 15 days of AGM of appointment or '
-          're-appointment in case of existing Company.',
+  'text': 'Intimate the Registrar of Companies about the appointment of first auditor in form number ADT-1 within 30 '
+          'days of the Company incorporation and within 15 days of AGM of appointment or re-appointment in case of '
+          'existing Company.',
   'meaning': "Section 8 companies must inform the Registrar of the auditor's appointment in Form ADT-1.",
   'fields': [{'key': 'k1', 'type': 't', 'label': 'SRN of ADT-1'},
-             {'key': 'k2', 'type': 'd', 'label': 'Date of auditor appointment'},
-             {'key': 'k3', 'type': 'd', 'label': 'Filing date'}],
+             {'key': 'k2',
+              'type': 's',
+              'options': ['First auditor after incorporation', 'Appointed or re-appointed at AGM'],
+              'label': 'Type of appointment'},
+             {'key': 'k3', 'type': 'd', 'label': 'Date of incorporation or AGM'},
+             {'key': 'k4', 'type': 'd', 'label': 'Filing date'}],
   'autoNA': {'field': 'legal', 'not': 'Section 8 company'},
-  'note': 'Companies Act 2013 s.139.'},
+  'note': 'Companies Act 2013 s.139.',
+  'time': {'kind': 'within',
+           'from': 'k3',
+           'to': 'k4',
+           'days': 15,
+           'option': 'k2',
+           'optionDays': {'First auditor after incorporation': 30}}},
  {'id': 'F01',
   'module': 'F',
-  'text': 'Organization has a Financial Manual / Policy book that is approved by the Board which defines '
-          'authorities and control systems.',
-  'meaning': 'A written finance manual approved by the Board, stating who can approve what, payment limits, '
-             'purchase rules and controls.',
+  'text': 'Organization has a Financial Manual / Policy book that is approved by the Board which defines authorities '
+          'and control systems.',
+  'meaning': 'A written finance manual approved by the Board, stating who can approve what, payment limits, purchase '
+             'rules and controls.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of Board approval'},
              {'key': 'k2', 'type': 'yr', 'label': 'Year of last review'}],
   'note': 'Good practice; expected by donors and auditors.'},
  {'id': 'F02',
   'module': 'F',
   'text': "Organisation's accounts is maintained uptodate in Tally - Bank Book and General Ledger",
-  'meaning': 'The accounts (bank book and general ledger) are kept up to date in Tally or similar accounting '
-             'software. Mark NA only if books are kept manually (then F03 applies).',
+  'meaning': 'The accounts (bank book and general ledger) are kept up to date in Tally or similar accounting software. '
+             'Mark NA only if books are kept manually (then F03 applies).',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of last entry in Tally'}],
   'note': 'Income-tax Act 2025 rules on books of account.',
-  'naAllowed': True,
-  'naGroup': 'books'},
+  'naAllowed': True},
  {'id': 'F03',
   'module': 'F',
-  'text': 'Organization maintains Books of Accounts such as Cash book, ledger, journal, original bills, '
-          'reciepts uptodate (manually)',
-  'meaning': 'If the NGO does not use software, manual books (cash book, ledger, journal, bills, receipts) '
-             'must still be complete and up to date. Mark NA if accounts are kept in Tally (F02).',
+  'text': 'Organization maintains Books of Accounts such as Cash book, ledger, journal, original bills, reciepts '
+          'uptodate (manually)',
+  'meaning': 'If the NGO does not use software, manual books (cash book, ledger, journal, bills, receipts) must still '
+             'be complete and up to date. Mark NA if accounts are kept in Tally (F02).',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of last entry in the books'}],
   'note': 'Income-tax Act 2025 rules on books of account.',
-  'naAllowed': True,
-  'naGroup': 'books'},
+  'naAllowed': True},
  {'id': 'F04',
   'module': 'F',
-  'text': 'Organization maintains Books of Accounts (cash book, ledger, journal, orignal bills, reciepts) at '
-          'its registered office',
-  'meaning': 'Books of accounts and supporting documents must be kept at the registered office (or a place '
-             'informed to the tax authorities).',
+  'text': 'Organization maintains Books of Accounts (cash book, ledger, journal, orignal bills, reciepts) at its '
+          'registered office',
+  'meaning': 'Books of accounts and supporting documents must be kept at the registered office (or a place informed to '
+             'the tax authorities).',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Registered office address'},
              {'key': 'k2', 'type': 'd', 'label': 'Date books were last checked there'}],
   'note': 'Income-tax Rules on maintenance of books by registered NPOs (earlier Rule 17AA).'},
  {'id': 'F05',
   'module': 'F',
-  'text': 'Organization maintains Books of Accounts (cash book, ledger, journal, orignal bills, reciepts) '
-          'and other documents are kept for the last 10 years',
-  'meaning': 'Books of accounts and supporting documents must be kept for 10 years from the end of the '
-             'relevant year.',
+  'text': 'Organization maintains Books of Accounts (cash book, ledger, journal, orignal bills, reciepts) and other '
+          'documents are kept for the last 10 years',
+  'meaning': 'Books of accounts and supporting documents must be kept for 10 years from the end of the relevant year.',
   'fields': [{'key': 'k1', 'type': 'y', 'label': 'Oldest financial year for which books are kept'}],
   'note': 'Income-tax Rules (earlier Rule 17AA): 10 years.'},
  {'id': 'F06',
   'module': 'F',
   'text': 'Organization has not received cash donation above Rs.2000/-',
-  'meaning': 'Donors cannot claim a tax deduction for cash donations above Rs 2,000, and large cash receipts '
-             'attract scrutiny. All donations above Rs 2,000 should come through bank, cheque or UPI.',
+  'meaning': 'Donors cannot claim a tax deduction for cash donations above Rs 2,000, and large cash receipts attract '
+             'scrutiny. All donations above Rs 2,000 should come through bank, cheque or UPI.',
   'fields': [{'key': 'k1', 'type': 'y', 'label': 'Financial year covered'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of declaration'}],
-  'note': 'Income-tax Act 2025 s.133(5) (earlier s.80G(5D)). Cash receipt of Rs 2 lakh or more is prohibited '
-          '(s.269ST equivalent).'},
+  'note': 'Income-tax Act 2025 s.133(5) (earlier s.80G(5D)). Cash receipt of Rs 2 lakh or more is prohibited (s.269ST '
+          'equivalent).'},
  {'id': 'F07',
   'module': 'F',
   'text': 'No Anonymous donation received during the Financial Year.',
-  'meaning': "An anonymous donation is one where the donor's name and address are not recorded. Beyond a "
-             'small limit it is taxed at 30%, and it is a risk flag for regulators.',
+  'meaning': "An anonymous donation is one where the donor's name and address are not recorded. Beyond a small limit "
+             'it is taxed at 30%, and it is a risk flag for regulators.',
   'fields': [{'key': 'k1', 'type': 'y', 'label': 'Financial year covered'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of declaration'}],
   'note': 'Income-tax Act 2025 (specified income). Taxed at 30% above the higher of Rs 1 lakh or 5% of total '
           'donations.'},
  {'id': 'F08',
   'module': 'F',
-  'text': 'Organisation maintains and regularly updates registers pertaining to staff -Attendance Register, '
-          'Leave Register, Salary Register, Loans and Advances register (salary loan or other loan/ advance '
-          'given to staff or vendors), copies of consultancy agreements (if anyone is hired)',
-  'meaning': 'Basic staff records (attendance, leave, salary, staff loans/advances, consultant agreements) '
-             'are maintained and current.',
+  'text': 'Organisation maintains and regularly updates registers pertaining to staff -Attendance Register, Leave '
+          'Register, Salary Register, Loans and Advances register (salary loan or other loan/ advance given to staff '
+          'or vendors), copies of consultancy agreements (if anyone is hired)',
+  'meaning': 'Basic staff records (attendance, leave, salary, staff loans/advances, consultant agreements) are '
+             'maintained and current.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of last entry in the salary register'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of last entry in the attendance register'}],
   'note': 'Code on Wages / OSH Code register requirements.'},
  {'id': 'F09',
   'module': 'F',
-  'text': 'Organization has grant budget copies, Capital asset approvals, asset register, quotation file, '
-          'cheque issued register and it is updated',
+  'text': 'Organization has grant budget copies, Capital asset approvals, asset register, quotation file, cheque '
+          'issued register and it is updated',
   'meaning': 'Records that support spending: grant budgets, approvals for capital purchases, asset register, '
              'quotations for purchases, cheque issue register.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date asset register was last updated'},
-             {'key': 'k2', 'type': 'n', 'label': 'Number of assets in the register', 'int': True}],
+             {'key': 'k2', 'type': 'n', 'label': 'Number of assets in the register'}],
   'note': 'Good practice; required by donors and auditors.'},
  {'id': 'F10',
   'module': 'F',
-  'text': 'Formats for - Payment Voucher, Expenses Format (for travel, conveyance and LTC etc), Advance '
-          'requisition are available and used',
-  'meaning': 'Standard forms for payment vouchers, travel/expense claims and advance requests are used for '
-             'every transaction.',
+  'text': 'Formats for - Payment Voucher, Expenses Format (for travel, conveyance and LTC etc), Advance requisition '
+          'are available and used',
+  'meaning': 'Standard forms for payment vouchers, travel/expense claims and advance requests are used for every '
+             'transaction.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Last payment voucher number'},
              {'key': 'k2', 'type': 'd', 'label': 'Voucher date'}],
   'note': 'Good practice.'},
  {'id': 'F11',
   'module': 'F',
-  'text': "No deviation of authority and control system found in the last 6 months' transactions and adhered "
-          'to as per Finance Policy (eg: advances, major purchases)',
-  'meaning': 'Recent transactions (last 6 months) followed the approval limits in the finance manual, with '
-             'no one approving beyond their authority.',
+  'text': "No deviation of authority and control system found in the last 6 months' transactions and adhered to as per "
+          'Finance Policy (eg: advances, major purchases)',
+  'meaning': 'Recent transactions (last 6 months) followed the approval limits in the finance manual, with no one '
+             'approving beyond their authority.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of last transaction review'},
              {'key': 'k2', 'type': 't', 'label': 'Reviewed by (designation)'}],
   'note': 'Internal control standard.'},
  {'id': 'F12',
   'module': 'F',
   'text': 'Purchase policy exists and is adhered to for the most recent purchase.',
-  'meaning': 'A written purchase policy (quotations, vendor selection, approval) exists and was followed for '
-             'the latest purchase.',
+  'meaning': 'A written purchase policy (quotations, vendor selection, approval) exists and was followed for the '
+             'latest purchase.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of purchase policy'},
              {'key': 'k2', 'type': 't', 'label': 'Latest purchase order or bill number'},
              {'key': 'k3', 'type': 'd', 'label': 'Date of that purchase'}],
   'note': 'Good practice; donor requirement.'},
  {'id': 'F13',
   'module': 'F',
-  'text': 'Legal version of Tally or similar software is available with the organization; installed in a '
-          'system accessed by Accountant / Finance Person. Back up of Tally Data is taken weekly and is '
-          'available in alternate systems',
-  'meaning': 'A licensed copy of Tally (or similar) is installed for the accountant, and a backup is taken '
-             'weekly to another drive or the cloud.',
+  'text': 'Legal version of Tally or similar software is available with the organization; installed in a system '
+          'accessed by Accountant / Finance Person. Back up of Tally Data is taken weekly and is available in '
+          'alternate systems',
+  'meaning': 'A licensed copy of Tally (or similar) is installed for the accountant, and a backup is taken weekly to '
+             'another drive or the cloud.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Software name'},
              {'key': 'k2', 'type': 't', 'label': 'Licence serial number'},
              {'key': 'k3', 'type': 'd', 'label': 'Date of last backup'}],
@@ -676,32 +665,31 @@ QUESTIONS = [{'id': 'C01',
   'naAllowed': True},
  {'id': 'F14',
   'module': 'F',
-  'text': 'Separate company account exists (or) cost centre available for each program in Tally. Accounts '
-          'are updated as per cost centre, are up to date and reports are generated for review in last 3 '
-          'months.',
-  'meaning': 'Each programme/donor has its own cost centre (or separate company) in Tally, so spending per '
-             'grant can be reported.',
-  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of cost centres or program accounts', 'int': True},
+  'text': 'Separate company account exists (or) cost centre available for each program in Tally. Accounts are updated '
+          'as per cost centre, are up to date and reports are generated for review in last 3 months.',
+  'meaning': 'Each programme/donor has its own cost centre (or separate company) in Tally, so spending per grant can '
+             'be reported.',
+  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of cost centres or program accounts'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of last cost centre report'}],
   'note': 'Good practice; needed for donor utilisation reports.',
   'naAllowed': True},
  {'id': 'F15',
   'module': 'F',
-  'text': 'Receipt Book is printed with Pre -Numbered carbon copy receipts. Last money received either in '
-          'Cash or Cheque is recorded in the receipt book.',
-  'meaning': 'Pre-numbered receipt books with carbon copies (or system-generated receipts) are used, and '
-             'every receipt of money is recorded.',
+  'text': 'Receipt Book is printed with Pre -Numbered carbon copy receipts. Last money received either in Cash or '
+          'Cheque is recorded in the receipt book.',
+  'meaning': 'Pre-numbered receipt books with carbon copies (or system-generated receipts) are used, and every receipt '
+             'of money is recorded.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Last receipt number'},
              {'key': 'k2', 'type': 'd', 'label': 'Receipt date'}],
   'note': 'Income-tax requirement for donor receipts.',
   'naAllowed': True},
  {'id': 'F16',
   'module': 'F',
-  'text': 'Petty Cash limit is less than INR 10,000. Weekly Cross verification of payments and cash in hand '
-          'as per petty cash register is matched with actual cash in hand in petty cash box. Surprise checks '
-          'are carried out at least once a month by a person not handling the petty cash.',
-  'meaning': 'Petty cash is kept below Rs 10,000, counted weekly against the register, and surprise-checked '
-             'monthly by someone who does not handle cash.',
+  'text': 'Petty Cash limit is less than INR 10,000. Weekly Cross verification of payments and cash in hand as per '
+          'petty cash register is matched with actual cash in hand in petty cash box. Surprise checks are carried out '
+          'at least once a month by a person not handling the petty cash.',
+  'meaning': 'Petty cash is kept below Rs 10,000, counted weekly against the register, and surprise-checked monthly by '
+             'someone who does not handle cash.',
   'fields': [{'key': 'k1', 'type': 'n', 'limit': ['<', 10000], 'label': 'Petty cash limit (Rs)'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of last surprise check'}],
   'note': 'Internal control standard.'},
@@ -714,16 +702,15 @@ QUESTIONS = [{'id': 'C01',
   'note': 'Assessment standard.'},
  {'id': 'F18',
   'module': 'F',
-  'text': 'All regular expenditure and payments are made through Cheque / Online Payment including employee '
-          'salaries',
+  'text': 'All regular expenditure and payments are made through Cheque / Online Payment including employee salaries',
   'meaning': 'Salaries and regular expenses are paid by cheque or bank transfer, not cash.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Latest salary payment reference number'},
              {'key': 'k2', 'type': 'd', 'label': 'Payment date'}],
   'note': 'Code on Wages (electronic payment) and good practice.'},
  {'id': 'F19',
   'module': 'F',
-  'text': 'Every payment made has a supporting document providing evidence and internal payment vouchers are '
-          'used for all payments made. All payments are approved by competant authority',
+  'text': 'Every payment made has a supporting document providing evidence and internal payment vouchers are used for '
+          'all payments made. All payments are approved by competant authority',
   'meaning': 'Every payment has a voucher, supporting bill and approval by an authorised person.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Latest payment voucher number'},
              {'key': 'k2', 'type': 'd', 'label': 'Voucher date'},
@@ -732,8 +719,8 @@ QUESTIONS = [{'id': 'C01',
  {'id': 'F20',
   'module': 'F',
   'text': 'Separate bank accounts are maintained for Foreign Contributions & Local funds',
-  'meaning': 'Foreign money must be received only in the FCRA designated account at SBI New Delhi Main '
-             'Branch and kept separate from local funds. Mark NA (via the Profile) if no foreign funding.',
+  'meaning': 'Foreign money must be received only in the FCRA designated account at SBI New Delhi Main Branch and kept '
+             'separate from local funds. Mark NA (via the Profile) if no foreign funding.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'FC bank name and branch'},
              {'key': 'k2', 'type': 't', 'label': 'Local funds bank name and branch'}],
   'autoNA': {'field': 'fc', 'is': 'No'},
@@ -741,77 +728,73 @@ QUESTIONS = [{'id': 'C01',
  {'id': 'F21',
   'module': 'F',
   'text': 'Minimum 2 signatories are authorized and approved by the Board operate all bank transactions.',
-  'meaning': 'At least two authorised signatories, approved by the Board, must sign every bank transaction '
-             '(joint operation).',
+  'meaning': 'At least two authorised signatories, approved by the Board, must sign every bank transaction (joint '
+             'operation).',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of Board resolution'},
-             {'key': 'k2',
-              'type': 'n',
-              'limit': ['>=', 2],
-              'label': 'Number of authorised signatories',
-              'int': True}],
+             {'key': 'k2', 'type': 'n', 'limit': ['>=', 2], 'label': 'Number of authorised signatories'}],
   'note': 'Internal control standard.'},
  {'id': 'F22',
   'module': 'F',
-  'text': 'Bank reconciliation was done for all bank accounts for the last 6 months in Tally - both for '
-          'Local as well as FC.',
+  'text': 'Bank reconciliation was done for all bank accounts for the last 6 months in Tally - both for Local as well '
+          'as FC.',
   'meaning': "Each bank account's balance in Tally is matched with the bank statement every month (bank "
              'reconciliation) for both local and FCRA accounts.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date up to which accounts are reconciled'},
-             {'key': 'k2', 'type': 'n', 'label': 'Number of bank accounts reconciled', 'int': True}],
+             {'key': 'k2', 'type': 'n', 'label': 'Number of bank accounts reconciled'}],
   'note': 'Internal control standard.'},
  {'id': 'F23',
   'module': 'F',
   'text': 'FCRA funds spent directly for program implementation - No sub granting was done.',
-  'meaning': 'FCRA money cannot be transferred to any other organisation (no sub-granting), even if that '
-             'organisation is FCRA-registered. It must be spent directly by the NGO. Mark NA (via the '
-             'Profile) if no foreign funding.',
+  'meaning': 'FCRA money cannot be transferred to any other organisation (no sub-granting), even if that organisation '
+             'is FCRA-registered. It must be spent directly by the NGO. Mark NA (via the Profile) if no foreign '
+             'funding.',
   'fields': [{'key': 'k1', 'type': 'y', 'label': 'Financial year covered'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of declaration'}],
   'autoNA': {'field': 'fc', 'is': 'No'},
   'note': 'FCRA s.7 (as amended 2020).'},
  {'id': 'F24',
   'module': 'F',
-  'text': 'Annual Plan and Budget is presented to the Board before 31st March and is approved before '
-          'commencement of next financial year and circulated to Senior staff',
-  'meaning': 'The annual plan and budget for next year is presented to the Board before 31 March, approved, '
-             'and shared with senior staff.',
+  'text': 'Annual Plan and Budget is presented to the Board before 31st March and is approved before commencement of '
+          'next financial year and circulated to Senior staff',
+  'meaning': 'The annual plan and budget for next year is presented to the Board before 31 March, approved, and shared '
+             'with senior staff.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of Board approval'},
              {'key': 'k2', 'type': 'y', 'label': 'Financial year of the budget'}],
-  'note': 'Assessment standard.'},
+  'note': 'Assessment standard.',
+  'time': {'kind': 'due', 'year': 'k2', 'date': 'k1', 'md': '03-31', 'after': 0}},
  {'id': 'F25',
   'module': 'F',
-  'text': 'Consolidated quarterly financial report (with details such as planned vs actual, forecast for '
-          'next quarter) is presented in the Board meeting by ED/CEO/leader for the last quarter.',
-  'meaning': 'Each quarter, the leader presents a consolidated financial report to the Board (budget vs '
-             'actual, forecast).',
+  'text': 'Consolidated quarterly financial report (with details such as planned vs actual, forecast for next quarter) '
+          'is presented in the Board meeting by ED/CEO/leader for the last quarter.',
+  'meaning': 'Each quarter, the leader presents a consolidated financial report to the Board (budget vs actual, '
+             'forecast).',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of Board meeting'},
              {'key': 'k2', 'type': 't', 'label': 'Quarter covered'}],
   'note': 'Good governance standard.'},
  {'id': 'F26',
   'module': 'F',
-  'text': "Donor's name, address and PAN number are collected and updated in the donation register and "
-          'receipts issued for every donor are tracked in the donation register',
-  'meaning': "Each donor's name, address and PAN (or other ID) is recorded in the donation register, and "
-             'each receipt issued is tracked. This data is needed for the annual donation statement.',
-  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of donors in the register', 'int': True},
+  'text': "Donor's name, address and PAN number are collected and updated in the donation register and receipts issued "
+          'for every donor are tracked in the donation register',
+  'meaning': "Each donor's name, address and PAN (or other ID) is recorded in the donation register, and each receipt "
+             'issued is tracked. This data is needed for the annual donation statement.',
+  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of donors in the register'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of last entry'}],
   'note': 'Needed for Form 113 / 10BD.'},
  {'id': 'F27',
   'module': 'F',
-  'text': 'Minimum 90% of approved donor budgets are spent as per the line items and financial reporting is '
-          'done as per the periodicity indicated in MOU. Donor permission is taken for alternative spending '
-          'if any',
-  'meaning': 'At least 90% of each approved donor budget is spent as per its line items, reports go out on '
-             'time, and any re-allocation has donor approval.',
+  'text': 'Minimum 90% of approved donor budgets are spent as per the line items and financial reporting is done as '
+          'per the periodicity indicated in MOU. Donor permission is taken for alternative spending if any',
+  'meaning': 'At least 90% of each approved donor budget is spent as per its line items, reports go out on time, and '
+             'any re-allocation has donor approval.',
   'fields': [{'key': 'k1', 'type': 'y', 'label': 'Financial year'},
              {'key': 'k2', 'type': 'p', 'limit': ['>=', 90], 'label': 'Donor budget spent %'}],
   'note': 'Donor agreement (MoU) terms.'},
  {'id': 'F28',
   'module': 'F',
-  'text': 'Internal financial control exists exists and Board Committee/ Trustee validate transactions once '
-          'in 6 months',
-  'meaning': 'There is a system of internal checks, such as an internal auditor or a Board member/Trustee '
-             'reviewing transactions every 6 months.',
+  'text': 'Internal financial control exists exists and Board Committee/ Trustee validate transactions once in 6 '
+          'months',
+  'meaning': 'There is a system of internal checks, such as an internal auditor or a Board member/Trustee reviewing '
+             'transactions every 6 months.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of last validation'},
              {'key': 'k2', 'type': 't', 'label': 'Validated by (committee or designation)'}],
   'note': 'Good governance standard.'},
@@ -819,16 +802,13 @@ QUESTIONS = [{'id': 'C01',
   'module': 'F',
   'text': 'Every expense on beneficiaries has complete records, from the expense bill until it reaches the '
           'beneficiary.',
-  'meaning': 'For any one expense you should be able to show the bill, the approved voucher, the payment, '
-             "the date it was handed over, and the beneficiary's acknowledgement. Enter the details of your "
-             'most recent one.',
+  'meaning': 'For any one expense you should be able to show the bill, the approved voucher, the payment, the date it '
+             "was handed over, and the beneficiary's acknowledgement. Enter the details of your most recent one.",
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Expense bill number'},
              {'key': 'k2', 'type': 'd', 'label': 'Bill date'},
              {'key': 'k3', 'type': 't', 'label': 'Payment voucher or bank reference number'},
              {'key': 'k4', 'type': 'd', 'label': 'Date it reached the beneficiaries'},
-             {'key': 'k5',
-              'type': 't',
-              'label': 'Beneficiary acknowledgement or distribution list reference'}],
+             {'key': 'k5', 'type': 't', 'label': 'Beneficiary acknowledgement or distribution list reference'}],
   'added': True},
  {'id': 'F30',
   'module': 'F',
@@ -841,8 +821,8 @@ QUESTIONS = [{'id': 'C01',
  {'id': 'F31',
   'module': 'F',
   'text': 'Every expense can be traced to a program, a donor and a bill.',
-  'meaning': 'Anyone checking the accounts should be able to go from an expense to its program, its donor '
-             'and the original bill.',
+  'meaning': 'Anyone checking the accounts should be able to go from an expense to its program, its donor and the '
+             'original bill.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Sample voucher number'},
              {'key': 'k2', 'type': 'd', 'label': 'Voucher date'},
              {'key': 'k3', 'type': 't', 'label': 'Program and donor it is linked to'}],
@@ -852,14 +832,14 @@ QUESTIONS = [{'id': 'C01',
   'text': 'Expenses on beneficiaries are supported by photos, beneficiary lists and program reports.',
   'meaning': 'These records show that the money reached the activity and the people it was meant for.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of latest program report'},
-             {'key': 'k2', 'type': 'n', 'label': 'Number of people in the beneficiary list', 'int': True},
+             {'key': 'k2', 'type': 'n', 'label': 'Number of people in the beneficiary list'},
              {'key': 'k3', 'type': 'd', 'label': 'Date of latest program photos'}],
   'added': True},
  {'id': 'G01',
   'module': 'G',
   'text': 'Governance Manual or Policy exists within the Organization',
-  'meaning': 'A governance manual sets out how the Board works: roles, selection and terms, meetings, '
-             'conflicts of interest, ED appointment, Board evaluation.',
+  'meaning': 'A governance manual sets out how the Board works: roles, selection and terms, meetings, conflicts of '
+             'interest, ED appointment, Board evaluation.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of Board approval'},
              {'key': 'k2', 'type': 'yr', 'label': 'Year of last review'}],
   'note': 'Good governance standard.'},
@@ -868,101 +848,79 @@ QUESTIONS = [{'id': 'C01',
   'text': 'All Board Members are provided with a copy of the Governance Manual',
   'meaning': 'Every Board member has received a copy of the approved governance manual.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date copies were shared'},
-             {'key': 'k2', 'type': 'n', 'label': 'Number of members who received it', 'int': True}],
+             {'key': 'k2', 'type': 'n', 'label': 'Number of members who received it'}],
   'dependsOn': 'G01',
   'note': 'Good governance standard.'},
  {'id': 'G03',
   'module': 'G',
-  'text': 'Existing Board members have attended the Governance & Strategy related Orientation, training and '
-          'workshops.',
+  'text': 'Existing Board members have attended the Governance & Strategy related Orientation, training and workshops.',
   'meaning': 'Board members have attended orientation or training on governance and strategy.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of last orientation or training'},
-             {'key': 'k2', 'type': 'n', 'label': 'Number of members who attended', 'int': True}],
+             {'key': 'k2', 'type': 'n', 'label': 'Number of members who attended'}],
   'note': 'Assessment standard.'},
  {'id': 'G04',
   'module': 'G',
   'text': 'Board members profile available (for all current members) with PAN and Aadhaar details',
   'meaning': 'A profile of each current Board member is kept, with PAN and Aadhaar details on file.',
-  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of current Board members', 'int': True},
+  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of current Board members'},
              {'key': 'k2',
               'type': 'n',
               'atLeast': ['k1', 1],
-              'label': 'Number of profiles on file with PAN and Aadhaar',
-              'int': True}],
+              'label': 'Number of profiles on file with PAN and Aadhaar'}],
   'note': 'Needed for FCRA, Darpan, CSR-1 and bank KYC.'},
  {'id': 'G05',
   'module': 'G',
-  'text': 'New board member oriented & inducted into the board following induction procedures within 1 month '
-          '(Orgn background, Other Board members, roles of Members, orgn structure, strategy, program & '
-          'finance, field visit)',
-  'meaning': 'New Board members are inducted within a month (background, strategy, finance, field visit). '
-             'Mark NA if no new member joined.',
+  'text': 'New board member oriented & inducted into the board following induction procedures within 1 month (Orgn '
+          'background, Other Board members, roles of Members, orgn structure, strategy, program & finance, field '
+          'visit)',
+  'meaning': 'New Board members are inducted within a month (background, strategy, finance, field visit). Mark NA if '
+             'no new member joined.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date the latest member joined'},
-             {'key': 'k2',
-              'type': 'd',
-              'label': 'Date of induction',
-              'gap': {'from': 'k1', 'min': 0, 'max': 31, 'unit': 'days'}}],
+             {'key': 'k2', 'type': 'd', 'label': 'Date of induction'}],
   'note': 'Assessment standard.',
-  'naAllowed': True},
+  'naAllowed': True,
+  'time': {'kind': 'month', 'from': 'k1', 'to': 'k2'}},
  {'id': 'G06',
   'module': 'G',
-  'text': 'Currently Board has 7 members (odd number - preferably 5 in case of Trust and Section 8 '
-          'Companies)',
-  'meaning': 'The Board is the right size: 7 members (odd number), or preferably 5 for Trusts and Section 8 '
-             'companies.',
-  'fields': [{'key': 'k1',
-              'type': 'n',
-              'label': 'Number of current Board members',
-              'int': True,
-              'allowed': [5, 7]}],
+  'text': 'Currently Board has 7 members (odd number - preferably 5 in case of Trust and Section 8 Companies)',
+  'meaning': 'The Board is the right size: 7 members (odd number), or preferably 5 for Trusts and Section 8 companies.',
+  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of current Board members'}],
   'note': 'Assessment standard; check the minimum in your constitution.'},
  {'id': 'G07',
   'module': 'G',
-  'text': 'Atleast one third of members on the Board are from the minority gender including men, women and '
-          'third gender',
+  'text': 'Atleast one third of members on the Board are from the minority gender including men, women and third '
+          'gender',
   'meaning': 'At least one-third of Board members are from the less-represented gender.',
-  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of current Board members', 'int': True},
-             {'key': 'k2',
-              'type': 'n',
-              'atLeast': ['k1', 3],
-              'label': 'Number from the minority gender',
-              'int': True}],
+  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of current Board members'},
+             {'key': 'k2', 'type': 'n', 'atLeast': ['k1', 3], 'label': 'Number from the minority gender'}],
   'note': 'Assessment standard.'},
  {'id': 'G08',
   'module': 'G',
-  'text': 'Atleast 2 Board members are independent - i:e the board member is not related either by blood or '
-          'relation to the other members',
-  'meaning': 'At least 2 Board members are independent, meaning not related by family to any other Board '
-             'member or staff.',
-  'fields': [{'key': 'k1',
-              'type': 'n',
-              'limit': ['>=', 2],
-              'label': 'Number of independent members',
-              'int': True}],
+  'text': 'Atleast 2 Board members are independent - i:e the board member is not related either by blood or relation '
+          'to the other members',
+  'meaning': 'At least 2 Board members are independent, meaning not related by family to any other Board member or '
+             'staff.',
+  'fields': [{'key': 'k1', 'type': 'n', 'limit': ['>=', 2], 'label': 'Number of independent members'}],
   'note': 'Assessment standard; also expected by CSR and FCRA scrutiny.'},
  {'id': 'G09',
   'module': 'G',
   'text': '2 or more Board members hail from different backgrounds (professions, expertise etc)',
   'meaning': 'Board members bring a mix of professions and expertise (finance, law, programme, etc.).',
-  'fields': [{'key': 'k1',
-              'type': 'n',
-              'limit': ['>=', 2],
-              'label': 'Number of different professions or backgrounds',
-              'int': True}],
+  'fields': [{'key': 'k1', 'type': 'n', 'limit': ['>=', 2], 'label': 'Number of different professions or backgrounds'}],
   'note': 'Assessment standard.'},
  {'id': 'G10',
   'module': 'G',
-  'text': 'Bye-Law has defined the role of Board and office bearers clearly (If not, at least a board '
-          'resolution is passed)',
-  'meaning': 'The constitution (or a Board resolution) clearly defines the roles of the Board and '
-             'office-bearers (President, Secretary, Treasurer, Trustees).',
+  'text': 'Bye-Law has defined the role of Board and office bearers clearly (If not, at least a board resolution is '
+          'passed)',
+  'meaning': 'The constitution (or a Board resolution) clearly defines the roles of the Board and office-bearers '
+             '(President, Secretary, Treasurer, Trustees).',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Bye-Law clause or resolution number'},
              {'key': 'k2', 'type': 'd', 'label': 'Document date'}],
   'note': 'Good governance standard.'},
  {'id': 'G11',
   'module': 'G',
-  'text': 'Bye-Law has defined the role of Executive clearly - Secretary/CEO / Executive Director / Director '
-          '(at least a Board resolution is passed). Board issued appointment letter to CEO/ED.',
+  'text': 'Bye-Law has defined the role of Executive clearly - Secretary/CEO / Executive Director / Director (at least '
+          'a Board resolution is passed). Board issued appointment letter to CEO/ED.',
   'meaning': 'The role of the chief executive (ED/CEO/Secretary) is defined and the Board has issued them an '
              'appointment letter.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Bye-Law clause or resolution number'},
@@ -970,8 +928,8 @@ QUESTIONS = [{'id': 'C01',
   'note': 'Good governance standard.'},
  {'id': 'G12',
   'module': 'G',
-  'text': 'Quarterly board meetings are held, minutes are recorded and signed by board members with Minimum '
-          'Attendance of 66% for all quarterly meetings',
+  'text': 'Quarterly board meetings are held, minutes are recorded and signed by board members with Minimum Attendance '
+          'of 66% for all quarterly meetings',
   'meaning': 'The Board meets every quarter, minutes are signed, and average attendance is at least 66%.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of last Board meeting'},
              {'key': 'k2', 'type': 'p', 'limit': ['>=', 66], 'label': 'Attendance %'}],
@@ -981,31 +939,26 @@ QUESTIONS = [{'id': 'C01',
   'text': 'Notice circulated along with Agenda to all Board Members 08 days in advance for all meetings',
   'meaning': 'Notice and agenda go to all Board members at least 8 days before each meeting.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of last notice'},
-             {'key': 'k2',
-              'type': 'f',
-              'label': 'Date of that meeting',
-              'gap': {'from': 'k1', 'min': 8, 'unit': 'days'}}],
-  'note': 'Assessment standard.'},
+             {'key': 'k2', 'type': 'f', 'label': 'Date of that meeting'}],
+  'note': 'Assessment standard.',
+  'time': {'kind': 'notice', 'from': 'k1', 'to': 'k2', 'days': 8}},
  {'id': 'G14',
   'module': 'G',
-  'text': 'Board published annual calendar of Board meetings. Next Board meeting date scheduled and '
-          'mentioned in the minutes of board meetings.',
-  'meaning': "The Board fixes an annual calendar of meetings, and each meeting's minutes record the next "
-             'meeting date.',
+  'text': 'Board published annual calendar of Board meetings. Next Board meeting date scheduled and mentioned in the '
+          'minutes of board meetings.',
+  'meaning': "The Board fixes an annual calendar of meetings, and each meeting's minutes record the next meeting date.",
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date calendar was published'},
              {'key': 'k2', 'type': 'f', 'label': 'Date of next Board meeting'}],
   'note': 'Assessment standard.'},
  {'id': 'G15',
   'module': 'G',
-  'text': 'Draft minutes/ minutes of all Board meetings are circulated to all members within 7 working days '
-          'after the meeting.',
+  'text': 'Draft minutes/ minutes of all Board meetings are circulated to all members within 7 working days after the '
+          'meeting.',
   'meaning': 'Draft minutes are circulated to all members within 7 working days after each meeting.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of last Board meeting'},
-             {'key': 'k2',
-              'type': 'd',
-              'label': 'Date minutes were circulated',
-              'gap': {'from': 'k1', 'min': 0, 'max': 7, 'unit': 'workdays'}}],
-  'note': 'Assessment standard.'},
+             {'key': 'k2', 'type': 'd', 'label': 'Date minutes were circulated'}],
+  'note': 'Assessment standard.',
+  'time': {'kind': 'workdays', 'from': 'k1', 'to': 'k2', 'days': 7}},
  {'id': 'G16',
   'module': 'G',
   'text': 'Debates, discussions and view points of members are captured in the minutes.',
@@ -1021,49 +974,47 @@ QUESTIONS = [{'id': 'C01',
   'note': "Good governance standard; also relevant to income-tax 'specified person' rules."},
  {'id': 'G18',
   'module': 'G',
-  'text': 'Each member is assigned specific responsibility in the Board - eg Compliance, Finance, HR, '
-          'Program, Strategy, Fundraising',
-  'meaning': 'Each Board member has a specific responsibility area (Finance, HR, Compliance, Programmes, '
-             'Fundraising, Strategy).',
+  'text': 'Each member is assigned specific responsibility in the Board - eg Compliance, Finance, HR, Program, '
+          'Strategy, Fundraising',
+  'meaning': 'Each Board member has a specific responsibility area (Finance, HR, Compliance, Programmes, Fundraising, '
+             'Strategy).',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of Board resolution or minutes'},
-             {'key': 'k2', 'type': 'n', 'label': 'Number of members with a responsibility', 'int': True}],
+             {'key': 'k2', 'type': 'n', 'label': 'Number of members with a responsibility'}],
   'note': 'Assessment standard.'},
  {'id': 'G19',
   'module': 'G',
-  'text': 'Second line leader is identified by the Board and resolution mentioning the name ofthe second '
-          'line passed by Board. Board developed a plan for nurturing secondline leader and defined roles '
-          'and responsibilities.',
-  'meaning': 'The Board has named a second-line leader by resolution, with a development plan and defined '
-             'role.',
+  'text': 'Second line leader is identified by the Board and resolution mentioning the name ofthe second line passed '
+          'by Board. Board developed a plan for nurturing secondline leader and defined roles and responsibilities.',
+  'meaning': 'The Board has named a second-line leader by resolution, with a development plan and defined role.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of Board resolution'},
              {'key': 'k2', 'type': 't', 'label': 'Position of the second line leader'}],
   'note': 'Assessment standard.'},
  {'id': 'G20',
   'module': 'G',
-  'text': 'Annual General Body Meeting was conducted for NGOs registered under Societies Act as per state '
-          'norms and timeline.',
-  'meaning': 'Societies must hold an Annual General Body Meeting within the timeline set by State law. '
-             'Applies only to Societies (set via the Profile).',
+  'text': 'Annual General Body Meeting was conducted for NGOs registered under Societies Act as per state norms and '
+          'timeline.',
+  'meaning': 'Societies must hold an Annual General Body Meeting within the timeline set by State law. Applies only to '
+             'Societies (set via the Profile).',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of last Annual General Body Meeting'},
-             {'key': 'k2', 'type': 'n', 'label': 'Number of members present', 'int': True}],
+             {'key': 'k2', 'type': 'n', 'label': 'Number of members present'}],
   'autoNA': {'field': 'legal', 'not': 'Society'},
   'note': 'State Societies Registration Act.'},
  {'id': 'G21',
   'module': 'G',
-  'text': '(If Board decided to seek an External Advisory Board Member) Organisation onboarded an '
-          'independent External Advisory Board Member',
-  'meaning': 'If the Board decided to seek an External Advisory Board Member (independent adviser), one has '
-             'been onboarded. Applies only if the Board chose to (set via the Profile).',
+  'text': '(If Board decided to seek an External Advisory Board Member) Organisation onboarded an independent External '
+          'Advisory Board Member',
+  'meaning': 'If the Board decided to seek an External Advisory Board Member (independent adviser), one has been '
+             'onboarded. Applies only if the Board chose to (set via the Profile).',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of engagement letter'},
              {'key': 'k2', 'type': 't', 'label': 'Area of expertise'}],
   'autoNA': {'field': 'adviser', 'is': 'No'},
   'note': 'Assessment standard.'},
  {'id': 'G22',
   'module': 'G',
-  'text': 'External Advisory Board Member has been assigned specific tasks: Eg; mentoring leader/ second '
-          'line leader/ senior management in critical areas of organisation operations',
-  'meaning': 'The External Advisory Board Member has specific assigned tasks, such as mentoring the leader '
-             'or second-line leader.',
+  'text': 'External Advisory Board Member has been assigned specific tasks: Eg; mentoring leader/ second line leader/ '
+          'senior management in critical areas of organisation operations',
+  'meaning': 'The External Advisory Board Member has specific assigned tasks, such as mentoring the leader or '
+             'second-line leader.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date tasks were assigned'},
              {'key': 'k2', 'type': 't', 'label': 'Main task assigned'}],
   'dependsOn': 'G21',
@@ -1073,16 +1024,16 @@ QUESTIONS = [{'id': 'C01',
   'text': 'All Board members have a credit score of 750 or above.',
   'meaning': "One declaration for the whole Board. Do not enter any member's name or score.",
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of declaration'},
-             {'key': 'k2', 'type': 'n', 'label': 'Number of Board members covered', 'int': True},
+             {'key': 'k2', 'type': 'n', 'label': 'Number of Board members covered'},
              {'key': 'k3', 'type': 't', 'label': 'Declaration signed by (designation)'}],
   'added': True},
  {'id': 'G24',
   'module': 'G',
   'text': 'No Board member has a criminal conviction or has had charges framed by a court.',
-  'meaning': 'One declaration for the whole Board. Complaints and FIRs where no court has framed charges are '
-             'not counted. Do not enter names or case details.',
+  'meaning': 'One declaration for the whole Board. Complaints and FIRs where no court has framed charges are not '
+             'counted. Do not enter names or case details.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of declaration'},
-             {'key': 'k2', 'type': 'n', 'label': 'Number of Board members covered', 'int': True},
+             {'key': 'k2', 'type': 'n', 'label': 'Number of Board members covered'},
              {'key': 'k3', 'type': 't', 'label': 'Declaration signed by (designation)'}],
   'added': True},
  {'id': 'H01',
@@ -1095,12 +1046,12 @@ QUESTIONS = [{'id': 'C01',
   'note': 'Labour Codes (in force 21 Nov 2025).'},
  {'id': 'H02',
   'module': 'H',
-  'text': "Approved HR Policy defined: (Organization's Vision, Mission, Values and Objectives, Recruitment "
-          'process, Employee growth & promotion system, Working hours, Holidays, Health and Safety measures '
-          'of staff at work and on travel, Leave policy, attendance system with monitoring mechanism for '
-          "absenteeems and late coming, Guidelines on using organization's facilities)",
-  'meaning': 'The HR policy covers vision/mission, recruitment, promotion, working hours, holidays, leave, '
-             'attendance, health and safety, and use of facilities.',
+  'text': "Approved HR Policy defined: (Organization's Vision, Mission, Values and Objectives, Recruitment process, "
+          'Employee growth & promotion system, Working hours, Holidays, Health and Safety measures of staff at work '
+          'and on travel, Leave policy, attendance system with monitoring mechanism for absenteeems and late coming, '
+          "Guidelines on using organization's facilities)",
+  'meaning': 'The HR policy covers vision/mission, recruitment, promotion, working hours, holidays, leave, attendance, '
+             'health and safety, and use of facilities.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of the approved policy version'}],
   'dependsOn': 'H01',
   'note': 'Good practice.'},
@@ -1114,40 +1065,32 @@ QUESTIONS = [{'id': 'C01',
   'module': 'H',
   'text': 'JDs for all positions within the organisation are available.',
   'meaning': 'Every position has a written job description shared with the staff member.',
-  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of positions', 'int': True},
-             {'key': 'k2',
-              'type': 'n',
-              'atLeast': ['k1', 1],
-              'label': 'Number of positions with a JD',
-              'int': True}],
+  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of positions'},
+             {'key': 'k2', 'type': 'n', 'atLeast': ['k1', 1], 'label': 'Number of positions with a JD'}],
   'note': 'Good practice.'},
  {'id': 'H05',
   'module': 'H',
   'text': 'All staff (currently on payroll) have appointment letters',
-  'meaning': 'Every staff member on payroll has a written appointment letter. This is now a legal '
-             'requirement under the Labour Codes.',
-  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of staff on payroll', 'int': True},
-             {'key': 'k2',
-              'type': 'n',
-              'atLeast': ['k1', 1],
-              'label': 'Number with appointment letters',
-              'int': True}],
+  'meaning': 'Every staff member on payroll has a written appointment letter. This is now a legal requirement under '
+             'the Labour Codes.',
+  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of staff on payroll'},
+             {'key': 'k2', 'type': 'n', 'atLeast': ['k1', 1], 'label': 'Number with appointment letters'}],
   'note': 'OSH Code 2020 (appointment letter mandatory, in force 21 Nov 2025).'},
  {'id': 'H06',
   'module': 'H',
   'text': 'New vacancies were filled following the recruitment process.',
-  'meaning': 'New vacancies were filled using the recruitment process in the HR policy (advert, '
-             'shortlisting, interview, approval). Mark NA if no recruitment happened.',
+  'meaning': 'New vacancies were filled using the recruitment process in the HR policy (advert, shortlisting, '
+             'interview, approval). Mark NA if no recruitment happened.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Last position filled'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of joining'}],
   'note': 'Good practice.',
   'naAllowed': True},
  {'id': 'H07',
   'module': 'H',
-  'text': 'Required documents for new employees (like educational certifiates, experience certificates, PAN '
-          'card and Bank details) are collected and issued appointment letter as per process',
-  'meaning': "Before appointment, new employees' documents are collected (certificates, experience, ID/PAN, "
-             'bank details). Mark NA if no new joiner.',
+  'text': 'Required documents for new employees (like educational certifiates, experience certificates, PAN card and '
+          'Bank details) are collected and issued appointment letter as per process',
+  'meaning': "Before appointment, new employees' documents are collected (certificates, experience, ID/PAN, bank "
+             'details). Mark NA if no new joiner.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of joining of the latest employee'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of appointment letter'}],
   'note': 'Good practice; PAN/bank needed for TDS and payroll.',
@@ -1161,26 +1104,24 @@ QUESTIONS = [{'id': 'C01',
  {'id': 'H09',
   'module': 'H',
   'text': 'Last employee who has joined the organisation was inducted as per the induction process',
-  'meaning': 'The most recent new joiner was inducted using the induction checklist. Mark NA if no recent '
-             'joiner.',
+  'meaning': 'The most recent new joiner was inducted using the induction checklist. Mark NA if no recent joiner.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of joining'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of induction'}],
   'note': 'Good practice.',
   'naAllowed': True},
  {'id': 'H10',
   'module': 'H',
-  'text': 'Annual appraisal cycle has been fixed, all employees have undergone appraisal in the last 1 year '
-          'and appraisal form has been duly filled',
-  'meaning': 'There is a fixed annual appraisal cycle and all staff were appraised in the last year using '
-             'the appraisal form.',
+  'text': 'Annual appraisal cycle has been fixed, all employees have undergone appraisal in the last 1 year and '
+          'appraisal form has been duly filled',
+  'meaning': 'There is a fixed annual appraisal cycle and all staff were appraised in the last year using the '
+             'appraisal form.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of last appraisal cycle'},
-             {'key': 'k2', 'type': 'n', 'label': 'Number of employees appraised', 'int': True}],
+             {'key': 'k2', 'type': 'n', 'label': 'Number of employees appraised'}],
   'note': 'Good practice.'},
  {'id': 'H11',
   'module': 'H',
   'text': 'Organization has pay scales and salary grades are structured as per organogram',
-  'meaning': 'Pay scales and grades are defined according to the organisation chart, and salaries follow '
-             'them.',
+  'meaning': 'Pay scales and grades are defined according to the organisation chart, and salaries follow them.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date pay scales were approved'}],
   'note': 'Good practice.'},
  {'id': 'H12',
@@ -1192,15 +1133,11 @@ QUESTIONS = [{'id': 'C01',
   'note': 'Good practice.'},
  {'id': 'H13',
   'module': 'H',
-  'text': 'Personnel files are maintained for all employees currently working in the organisation with '
-          'supporting documents',
+  'text': 'Personnel files are maintained for all employees currently working in the organisation with supporting '
+          'documents',
   'meaning': 'A personnel file is kept for every current employee with all key documents.',
-  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of employees', 'int': True},
-             {'key': 'k2',
-              'type': 'n',
-              'atLeast': ['k1', 1],
-              'label': 'Number of personnel files',
-              'int': True}],
+  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of employees'},
+             {'key': 'k2', 'type': 'n', 'atLeast': ['k1', 1], 'label': 'Number of personnel files'}],
   'note': 'Good practice; Labour Code register requirements.'},
  {'id': 'H14',
   'module': 'H',
@@ -1211,57 +1148,52 @@ QUESTIONS = [{'id': 'C01',
   'note': 'Assessment standard.'},
  {'id': 'H15',
   'module': 'H',
-  'text': 'Holiday calendar declared for the current Year as per the Law and displayed on notice Board - '
-          'signed by ED/CEO/MT (8-10 days for 5 day/week working; 14-16 days for 6 day/week organization)',
-  'meaning': 'The holiday list for the year is declared as per law, signed by the leader and displayed (8–10 '
-             'days for 5-day weeks, 14–16 for 6-day weeks).',
-  'fields': [{'key': 'k1', 'type': 'yr', 'label': 'Calendar year'},
-             {'key': 'k2', 'type': 'd', 'label': 'Date signed'}],
+  'text': 'Holiday calendar declared for the current Year as per the Law and displayed on notice Board - signed by '
+          'ED/CEO/MT (8-10 days for 5 day/week working; 14-16 days for 6 day/week organization)',
+  'meaning': 'The holiday list for the year is declared as per law, signed by the leader and displayed (8–10 days for '
+             '5-day weeks, 14–16 for 6-day weeks).',
+  'fields': [{'key': 'k1', 'type': 'yr', 'label': 'Calendar year'}, {'key': 'k2', 'type': 'd', 'label': 'Date signed'}],
   'note': 'State Shops & Establishments Act / Festival Holidays Act.'},
  {'id': 'H16',
   'module': 'H',
   'text': 'Last month salaries were paid to staff on time as per the HR policy',
-  'meaning': "Last month's salaries were paid on or before the date in the HR policy (and within the legal "
-             'deadline).',
+  'meaning': "Last month's salaries were paid on or before the date in the HR policy (and within the legal deadline).",
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date last salary was paid'}],
   'note': 'Code on Wages 2019: wages by the 7th of the following month for monthly pay.'},
  {'id': 'H17',
   'module': 'H',
-  'text': 'Exit Process is defined in the organization and exit interview conducted accordingly for the '
-          'recent exit.',
-  'meaning': 'An exit process (handover, exit interview, full and final settlement) exists and was followed '
-             'for the most recent leaver. Mark NA if no one left.',
+  'text': 'Exit Process is defined in the organization and exit interview conducted accordingly for the recent exit.',
+  'meaning': 'An exit process (handover, exit interview, full and final settlement) exists and was followed for the '
+             'most recent leaver. Mark NA if no one left.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of last exit'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of exit interview'}],
   'note': 'Code on Wages 2019 (settlement within 2 working days).',
   'naAllowed': True},
  {'id': 'M01',
   'module': 'M',
-  'text': 'Organization uses a licensed version of a software for all applications (MS-office, MIS like '
-          'Goonjan, anti-virus etc) or an app to capture and store all stakeholder data (Beneficiary, Donor, '
-          'Volunteer, Staff etc)',
-  'meaning': 'Licensed software (MS Office, antivirus, MIS) or an app is used to store data on '
-             'beneficiaries, donors, volunteers and staff.',
+  'text': 'Organization uses a licensed version of a software for all applications (MS-office, MIS like Goonjan, '
+          'anti-virus etc) or an app to capture and store all stakeholder data (Beneficiary, Donor, Volunteer, Staff '
+          'etc)',
+  'meaning': 'Licensed software (MS Office, antivirus, MIS) or an app is used to store data on beneficiaries, donors, '
+             'volunteers and staff.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Main software or app name'},
              {'key': 'k2', 'type': 't', 'label': 'Licence or subscription number'}],
   'note': 'Copyright Act; good practice.'},
  {'id': 'M02',
   'module': 'M',
-  'text': 'The data system has been customized for the program to capture comprehensive information. The MIS '
-          'system has a provision to check for duplicate records',
-  'meaning': 'The MIS has been customised to capture all programme data fields and can catch duplicate '
-             'records.',
+  'text': 'The data system has been customized for the program to capture comprehensive information. The MIS system '
+          'has a provision to check for duplicate records',
+  'meaning': 'The MIS has been customised to capture all programme data fields and can catch duplicate records.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'MIS name'},
              {'key': 'k2', 'type': 'd', 'label': 'Date last customised or reviewed'}],
   'note': 'Good practice.'},
  {'id': 'M03',
   'module': 'M',
-  'text': 'All Program people (including cooridnators, field staff, therapists, teachers, volunteers etc) '
-          'are trained, oriented on their roles with regard to use of MIS',
-  'meaning': 'Everyone who enters programme data (field staff, teachers, volunteers) has been trained on the '
-             'MIS.',
+  'text': 'All Program people (including cooridnators, field staff, therapists, teachers, volunteers etc) are trained, '
+          'oriented on their roles with regard to use of MIS',
+  'meaning': 'Everyone who enters programme data (field staff, teachers, volunteers) has been trained on the MIS.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of last MIS training'},
-             {'key': 'k2', 'type': 'n', 'label': 'Number of people trained', 'int': True}],
+             {'key': 'k2', 'type': 'n', 'label': 'Number of people trained'}],
   'note': 'Good practice.'},
  {'id': 'M04',
   'module': 'M',
@@ -1277,8 +1209,8 @@ QUESTIONS = [{'id': 'C01',
   'note': 'Good practice.'},
  {'id': 'M06',
   'module': 'M',
-  'text': 'Progress is measured from the reports generated using MIS software and monitored against the '
-          'target every quarter.',
+  'text': 'Progress is measured from the reports generated using MIS software and monitored against the target every '
+          'quarter.',
   'meaning': 'Progress is measured against targets every quarter using MIS reports.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of last quarterly progress review'}],
   'note': 'Good practice.'},
@@ -1290,26 +1222,23 @@ QUESTIONS = [{'id': 'C01',
   'note': 'Good practice.'},
  {'id': 'M08',
   'module': 'M',
-  'text': 'Organization has designated a person to manage all IT infrastructure related work within the '
-          'organization.',
+  'text': 'Organization has designated a person to manage all IT infrastructure related work within the organization.',
   'meaning': 'A named person is responsible for IT (devices, access, backup, basic support).',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Designation of the person'},
              {'key': 'k2', 'type': 'd', 'label': 'Date assigned'}],
   'note': 'Good practice.'},
  {'id': 'M09',
   'module': 'M',
-  'text': '100 % of critical documents are in digital form. Critical documents are as needed for HR, '
-          'Compliance, Governance, F&A and Programs',
-  'meaning': 'All critical documents (HR, compliance, governance, finance, programmes) are available in '
-             'digital form.',
+  'text': '100 % of critical documents are in digital form. Critical documents are as needed for HR, Compliance, '
+          'Governance, F&A and Programs',
+  'meaning': 'All critical documents (HR, compliance, governance, finance, programmes) are available in digital form.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of last digital backup'},
              {'key': 'k2', 'type': 't', 'label': 'Where the files are stored'}],
   'note': 'Good practice; also supports C02–C52 evidence.'},
  {'id': 'M10',
   'module': 'M',
   'text': 'Organisation has an IT policy approved by the Board and is strictly adhered to.',
-  'meaning': 'A Board-approved IT policy covers email, access on joining/leaving, passwords, data privacy '
-             'and backup.',
+  'meaning': 'A Board-approved IT policy covers email, access on joining/leaving, passwords, data privacy and backup.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of Board approval'},
              {'key': 'k2', 'type': 'yr', 'label': 'Year of last review'}],
   'note': 'Digital Personal Data Protection Act 2023 and Rules 2025.'},
@@ -1324,18 +1253,16 @@ QUESTIONS = [{'id': 'C01',
  {'id': 'L02',
   'module': 'L',
   'text': 'Full time Executive Director is available and appointment letter issued to the ED.',
-  'meaning': 'A full-time Executive Director is in place with an appointment letter. Mark NA if not '
-             'required.',
+  'meaning': 'A full-time Executive Director is in place with an appointment letter. Mark NA if not required.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of appointment letter'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of joining'}],
   'note': 'Assessment standard.',
   'naAllowed': True},
  {'id': 'L03',
   'module': 'L',
-  'text': 'Board Members are involved in developing Strategy document (as per guidelines and best practices) '
-          'and final Strategy document is approved by Board',
-  'meaning': 'Board members were involved in developing the strategy plan, and the Board approved the final '
-             'plan.',
+  'text': 'Board Members are involved in developing Strategy document (as per guidelines and best practices) and final '
+          'Strategy document is approved by Board',
+  'meaning': 'Board members were involved in developing the strategy plan, and the Board approved the final plan.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of Board approval'},
              {'key': 'k2', 'type': 't', 'label': 'Period covered by the strategy'}],
   'note': 'Assessment standard.'},
@@ -1363,76 +1290,61 @@ QUESTIONS = [{'id': 'C01',
   'module': 'L',
   'text': 'Board conducts half yearly reviews to assess progress against strategic plan. Secretary/Managing '
           'Trustee/ED/CEO presented progress report on strategic plans',
-  'meaning': 'The Board reviews progress against the strategy plan twice a year, based on a report by the '
-             'leader.',
+  'meaning': 'The Board reviews progress against the strategy plan twice a year, based on a report by the leader.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of last strategic review'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of the review before that'}],
   'note': 'Assessment standard.'},
  {'id': 'L08',
   'module': 'L',
-  'text': 'Executive Director/ Leader/ CEO participated in a minimum of 2 meetings with external '
-          'stakeholders every quarter',
-  'meaning': 'The leader meets at least 2 external stakeholders (donors, partners, government) every '
-             'quarter.',
-  'fields': [{'key': 'k1',
-              'type': 'n',
-              'limit': ['>=', 2],
-              'label': 'Meetings held in the last quarter',
-              'int': True},
+  'text': 'Executive Director/ Leader/ CEO participated in a minimum of 2 meetings with external stakeholders every '
+          'quarter',
+  'meaning': 'The leader meets at least 2 external stakeholders (donors, partners, government) every quarter.',
+  'fields': [{'key': 'k1', 'type': 'n', 'limit': ['>=', 2], 'label': 'Meetings held in the last quarter'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of last meeting'}],
   'note': 'Assessment standard.'},
  {'id': 'L09',
   'module': 'L',
-  'text': 'Executive Director/ Leader/ CEO participated in atleast 2 meetings every year in the networks '
-          "that exists for organization's related cause/domain",
+  'text': 'Executive Director/ Leader/ CEO participated in atleast 2 meetings every year in the networks that exists '
+          "for organization's related cause/domain",
   'meaning': "The leader attends at least 2 meetings a year of networks in the NGO's cause area.",
-  'fields': [{'key': 'k1',
-              'type': 'n',
-              'limit': ['>=', 2],
-              'label': 'Network meetings attended this year',
-              'int': True},
+  'fields': [{'key': 'k1', 'type': 'n', 'limit': ['>=', 2], 'label': 'Network meetings attended this year'},
              {'key': 'k2', 'type': 't', 'label': 'Name of network'}],
   'note': 'Assessment standard.'},
  {'id': 'L10',
   'module': 'L',
-  'text': 'Second line leader attended workshops and trainings, represented organization in forums in the '
-          'last 6 months',
-  'meaning': 'The second-line leader attended training and represented the NGO at forums in the last 6 '
-             'months.',
+  'text': 'Second line leader attended workshops and trainings, represented organization in forums in the last 6 '
+          'months',
+  'meaning': 'The second-line leader attended training and represented the NGO at forums in the last 6 months.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Name of workshop or forum'},
              {'key': 'k2', 'type': 'd', 'label': 'Date attended'}],
   'note': 'Assessment standard.'},
  {'id': 'P01',
   'module': 'P',
-  'text': 'Program Manager/Program Co-ordinator position is budgeted and approved by Donor for each '
-          'Program/Project.',
-  'meaning': 'Each programme/project has a Programme Manager or Coordinator position in its approved donor '
-             'budget.',
-  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of programs', 'int': True},
+  'text': 'Program Manager/Program Co-ordinator position is budgeted and approved by Donor for each Program/Project.',
+  'meaning': 'Each programme/project has a Programme Manager or Coordinator position in its approved donor budget.',
+  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of programs'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of latest donor approval'}],
   'note': 'Assessment standard.'},
  {'id': 'P02',
   'module': 'P',
   'text': 'Program Manager/Program Co-ordinator (s) recruited and appointed',
-  'meaning': 'The budgeted Programme Manager/Coordinator positions have been filled with appointment '
-             'letters.',
-  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of managers or coordinators appointed', 'int': True},
+  'meaning': 'The budgeted Programme Manager/Coordinator positions have been filled with appointment letters.',
+  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of managers or coordinators appointed'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of latest appointment letter'}],
   'dependsOn': 'P01',
   'note': 'Assessment standard.'},
  {'id': 'P03',
   'module': 'P',
-  'text': 'Program/project planning done adopting participatory methods, involving target groups and '
-          'community.',
+  'text': 'Program/project planning done adopting participatory methods, involving target groups and community.',
   'meaning': 'Programmes are planned with the participation of target groups and the community.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of last community planning meeting'},
-             {'key': 'k2', 'type': 'n', 'label': 'Number of participants', 'int': True}],
+             {'key': 'k2', 'type': 'n', 'label': 'Number of participants'}],
   'note': 'Good practice.'},
  {'id': 'P04',
   'module': 'P',
   'text': 'Organization has identified indicators for all Projects and developed monitoring plans',
   'meaning': 'Each project has defined indicators and a monitoring plan.',
-  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of projects with a monitoring plan', 'int': True},
+  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of projects with a monitoring plan'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of latest monitoring plan'}],
   'note': 'Good practice; donor requirement.'},
  {'id': 'P05',
@@ -1452,7 +1364,7 @@ QUESTIONS = [{'id': 'C01',
   'module': 'P',
   'text': 'Program-wise, yearwise beneficiary profiles are maintained by the Organization',
   'meaning': 'Beneficiary profiles are kept programme-wise and year-wise.',
-  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of beneficiaries on record', 'int': True},
+  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of beneficiaries on record'},
              {'key': 'k2', 'type': 'y', 'label': 'Latest year covered'}],
   'note': 'Good practice.'},
  {'id': 'P08',
@@ -1463,31 +1375,29 @@ QUESTIONS = [{'id': 'C01',
   'note': 'Good practice.'},
  {'id': 'P09',
   'module': 'P',
-  'text': 'Feed back collected from the beneficiaries every year (through interviews, CBOs, FGD) and is '
-          'documented',
+  'text': 'Feed back collected from the beneficiaries every year (through interviews, CBOs, FGD) and is documented',
   'meaning': 'Feedback is collected from beneficiaries every year (interviews, FGDs) and documented.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of last feedback exercise'},
-             {'key': 'k2', 'type': 'n', 'label': 'Number of beneficiaries who responded', 'int': True}],
+             {'key': 'k2', 'type': 'n', 'label': 'Number of beneficiaries who responded'}],
   'note': 'Good practice.'},
  {'id': 'P10',
   'module': 'P',
-  'text': 'Beneficiary consent is obtained in a prescribed format prior to sharing their information in '
-          'reports/ social media or any other platforms',
-  'meaning': 'Written consent is taken from beneficiaries (or guardians, for children) before using their '
-             'photos or stories.',
+  'text': 'Beneficiary consent is obtained in a prescribed format prior to sharing their information in reports/ '
+          'social media or any other platforms',
+  'meaning': 'Written consent is taken from beneficiaries (or guardians, for children) before using their photos or '
+             'stories.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of latest signed consent form'}],
   'note': 'DPDP Act 2023 (verifiable parental consent for children); JJ Act confidentiality.'},
  {'id': 'P11',
   'module': 'P',
-  'text': 'Regular Program review system exists ending with a detailed Annual program '
-          'review-reflection/planning process at the organizational level.',
+  'text': 'Regular Program review system exists ending with a detailed Annual program review-reflection/planning '
+          'process at the organizational level.',
   'meaning': 'There is a regular programme review system ending in an annual review and planning exercise.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of last annual program review'}],
   'note': 'Good practice.'},
  {'id': 'P12',
   'module': 'P',
-  'text': 'Key achievements, impacts and learning from programs are documented within the organization '
-          'regularly.',
+  'text': 'Key achievements, impacts and learning from programs are documented within the organization regularly.',
   'meaning': 'Achievements, impact and learning from programmes are documented regularly.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of latest document'},
              {'key': 'k2', 'type': 't', 'label': 'Title of the document'}],
@@ -1501,8 +1411,8 @@ QUESTIONS = [{'id': 'C01',
   'note': 'Good practice.'},
  {'id': 'R02',
   'module': 'R',
-  'text': 'One of the team member within the organization is designated as point person for Fundraising and '
-          'marketing activities.',
+  'text': 'One of the team member within the organization is designated as point person for Fundraising and marketing '
+          'activities.',
   'meaning': 'A named team member is the point person for fundraising and marketing.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Designation of the person'},
              {'key': 'k2', 'type': 'd', 'label': 'Date assigned'}],
@@ -1516,8 +1426,8 @@ QUESTIONS = [{'id': 'C01',
   'note': 'Good practice; also needed for FCRA disclosure (C15).'},
  {'id': 'R04',
   'module': 'R',
-  'text': 'Organisation has created profiles in atleast 3 social media platforms (eg: Instagram, linkedin, '
-          'facebook, Youtube)',
+  'text': 'Organisation has created profiles in atleast 3 social media platforms (eg: Instagram, linkedin, facebook, '
+          'Youtube)',
   'meaning': 'The NGO has official profiles on at least 3 social media platforms.',
   'fields': [{'key': 'k1', 'type': 'u', 'label': 'Social media link 1'},
              {'key': 'k2', 'type': 'u', 'label': 'Social media link 2'},
@@ -1528,23 +1438,19 @@ QUESTIONS = [{'id': 'C01',
   'text': 'Atleast 2 update is done on all the social media plaforms every month',
   'meaning': 'At least 2 posts per month are made on each social media platform.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of last post'},
-             {'key': 'k2',
-              'type': 'n',
-              'limit': ['>=', 2],
-              'label': 'Posts made last month on each platform',
-              'int': True}],
+             {'key': 'k2', 'type': 'n', 'limit': ['>=', 2], 'label': 'Posts made last month on each platform'}],
   'note': 'Good practice.'},
  {'id': 'R06',
   'module': 'R',
-  'text': 'Organization has developed Program flyers and brochures for their ongoing programs and printed '
-          'copies are available',
+  'text': 'Organization has developed Program flyers and brochures for their ongoing programs and printed copies are '
+          'available',
   'meaning': 'Up-to-date flyers/brochures exist for ongoing programmes, with printed copies.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of latest brochure or flyer'}],
   'note': 'Good practice.'},
  {'id': 'R07',
   'module': 'R',
-  'text': 'Organisation is equipped with professional looking marketing collaterals like standee, visiting '
-          'cards, letter heads etc',
+  'text': 'Organisation is equipped with professional looking marketing collaterals like standee, visiting cards, '
+          'letter heads etc',
   'meaning': 'Professional marketing materials (standee, visiting cards, letterhead) are available.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Materials available'}],
   'note': 'Good practice.'},
@@ -1552,48 +1458,36 @@ QUESTIONS = [{'id': 'C01',
   'module': 'R',
   'text': 'Database of donors - past and present is available in the organisation',
   'meaning': 'A database of past and current donors is maintained.',
-  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of donors in the database', 'int': True},
+  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of donors in the database'},
              {'key': 'k2', 'type': 'd', 'label': 'Date last updated'}],
   'note': 'Good practice; links with F26.'},
  {'id': 'R09',
   'module': 'R',
-  'text': 'Database of prospective donors exists in the organisation and atleast 6 new prospective, fit '
-          'donors are identified and updated to the list every year',
+  'text': 'Database of prospective donors exists in the organisation and atleast 6 new prospective, fit donors are '
+          'identified and updated to the list every year',
   'meaning': 'A list of prospective donors exists and at least 6 new fit prospects are added each year.',
-  'fields': [{'key': 'k1',
-              'type': 'n',
-              'limit': ['>=', 6],
-              'label': 'New prospective donors added this year',
-              'int': True},
+  'fields': [{'key': 'k1', 'type': 'n', 'limit': ['>=', 6], 'label': 'New prospective donors added this year'},
              {'key': 'k2', 'type': 'd', 'label': 'Date last updated'}],
   'note': 'Assessment standard.'},
  {'id': 'R10',
   'module': 'R',
   'text': 'Leader/FRM/FRS met atleast 6 institutional donors in the current year',
   'meaning': 'The leader/fundraising team met at least 6 institutional donors this year.',
-  'fields': [{'key': 'k1',
-              'type': 'n',
-              'limit': ['>=', 6],
-              'label': 'Institutional donors met this year',
-              'int': True},
+  'fields': [{'key': 'k1', 'type': 'n', 'limit': ['>=', 6], 'label': 'Institutional donors met this year'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of last meeting'}],
   'note': 'Assessment standard.'},
  {'id': 'R11',
   'module': 'R',
   'text': 'Leader/FRM/FRS identified & met 50 potential local donors, contacts during the year',
   'meaning': 'The leader/fundraising team identified and met 50 potential local donors/contacts this year.',
-  'fields': [{'key': 'k1',
-              'type': 'n',
-              'limit': ['>=', 50],
-              'label': 'Local donors met this year',
-              'int': True},
+  'fields': [{'key': 'k1', 'type': 'n', 'limit': ['>=', 50], 'label': 'Local donors met this year'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of last meeting'}],
   'note': 'Assessment standard.'},
  {'id': 'R12',
   'module': 'R',
   'text': 'Leader/FRM/FRS designed schemes and products for fundraising for atleast one program',
-  'meaning': "At least one fundraising scheme/product exists for a programme (e.g. 'sponsor a child's "
-             "therapy for Rs X').",
+  'meaning': "At least one fundraising scheme/product exists for a programme (e.g. 'sponsor a child's therapy for Rs "
+             "X').",
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Name of scheme or product'},
              {'key': 'k2', 'type': 't', 'label': 'Program it supports'}],
   'note': 'Assessment standard.'},
@@ -1607,24 +1501,15 @@ QUESTIONS = [{'id': 'C01',
  {'id': 'R14',
   'module': 'R',
   'text': 'Organisation has developed concept notes for at least 3 of their top programs',
-  'meaning': 'Concept notes exist for at least 3 top programmes and were shared with at least 5 suitable '
-             'donors.',
-  'fields': [{'key': 'k1',
-              'type': 'n',
-              'limit': ['>=', 3],
-              'label': 'Number of programs with a concept note',
-              'int': True},
+  'meaning': 'Concept notes exist for at least 3 top programmes and were shared with at least 5 suitable donors.',
+  'fields': [{'key': 'k1', 'type': 'n', 'limit': ['>=', 3], 'label': 'Number of programs with a concept note'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of latest concept note'}],
   'note': 'Assessment standard.'},
  {'id': 'R15',
   'module': 'R',
   'text': 'Organisation has developed standard proposals for atleast 3 of their top programs',
   'meaning': 'Full standard proposals exist for at least 3 top programmes.',
-  'fields': [{'key': 'k1',
-              'type': 'n',
-              'limit': ['>=', 3],
-              'label': 'Number of programs with a standard proposal',
-              'int': True},
+  'fields': [{'key': 'k1', 'type': 'n', 'limit': ['>=', 3], 'label': 'Number of programs with a standard proposal'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of latest proposal'}],
   'note': 'Assessment standard.'},
  {'id': 'R16',
@@ -1643,15 +1528,15 @@ QUESTIONS = [{'id': 'C01',
  {'id': 'R18',
   'module': 'R',
   'text': 'Organization is enrolled with minimum one aggregator (GiveIndia, CAF, Global Giving etc)',
-  'meaning': 'The NGO is listed with at least one giving platform/aggregator (GiveIndia, CAF India, '
-             'GlobalGiving, etc.).',
+  'meaning': 'The NGO is listed with at least one giving platform/aggregator (GiveIndia, CAF India, GlobalGiving, '
+             'etc.).',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Name of aggregator'},
              {'key': 'k2', 'type': 't', 'label': 'Enrolment ID or profile link'}],
   'note': 'Good practice.'},
  {'id': 'R19',
   'module': 'R',
-  'text': 'Organization has obtained at least one accredition certificate (Guidestar, Credibility Alliance, '
-          'Nasscom Foundation etc)',
+  'text': 'Organization has obtained at least one accredition certificate (Guidestar, Credibility Alliance, Nasscom '
+          'Foundation etc)',
   'meaning': 'The NGO holds at least one accreditation (GuideStar India, Credibility Alliance, etc.).',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Accrediting body'},
              {'key': 'k2', 'type': 't', 'label': 'Certificate number'},
@@ -1659,59 +1544,45 @@ QUESTIONS = [{'id': 'C01',
   'note': 'Good practice.'},
  {'id': 'R20',
   'module': 'R',
-  'text': 'Leader periodically meets existing donors so as to ensure 100% contact with all donors during the '
-          'year',
+  'text': 'Leader periodically meets existing donors so as to ensure 100% contact with all donors during the year',
   'meaning': 'The leader met or contacted every existing donor at least once this year.',
-  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of existing donors', 'int': True},
-             {'key': 'k2',
-              'type': 'n',
-              'atLeast': ['k1', 1],
-              'label': 'Number contacted this year',
-              'int': True}],
+  'fields': [{'key': 'k1', 'type': 'n', 'label': 'Number of existing donors'},
+             {'key': 'k2', 'type': 'n', 'atLeast': ['k1', 1], 'label': 'Number contacted this year'}],
   'note': 'Assessment standard.'},
  {'id': 'R21',
   'module': 'R',
   'text': "An email thank you letter along with receipt is sent to all the donors within a week's time.",
-  'meaning': 'Every donor receives a thank-you email with receipt within a week of the donation being '
-             'received.',
+  'meaning': 'Every donor receives a thank-you email with receipt within a week of the donation being received.',
   'fields': [{'key': 'k1', 'type': 't', 'label': 'Latest receipt number'},
              {'key': 'k2', 'type': 'd', 'label': 'Date donation was received'},
-             {'key': 'k3',
-              'type': 'd',
-              'label': 'Date thank you email was sent',
-              'gap': {'from': 'k2', 'min': 0, 'max': 7, 'unit': 'days'}}],
+             {'key': 'k3', 'type': 'd', 'label': 'Date thank you email was sent'}],
   'note': 'Assessment standard.',
-  'naAllowed': True},
+  'naAllowed': True,
+  'time': {'kind': 'within', 'from': 'k2', 'to': 'k3', 'days': 7}},
  {'id': 'R22',
   'module': 'R',
   'text': "All donor queries are responded to with in a week's time.",
   'meaning': 'All donor queries are answered within a week.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date of last donor query'},
-             {'key': 'k2',
-              'type': 'd',
-              'label': 'Date of reply',
-              'gap': {'from': 'k1', 'min': 0, 'max': 7, 'unit': 'days'}}],
+             {'key': 'k2', 'type': 'd', 'label': 'Date of reply'}],
   'note': 'Assessment standard.',
-  'naAllowed': True},
+  'naAllowed': True,
+  'time': {'kind': 'within', 'from': 'k1', 'to': 'k2', 'days': 7}},
  {'id': 'R23',
   'module': 'R',
-  'text': 'Organization is due diligence ready with required documents, display materials and preparedness '
-          'any time of the year.',
-  'meaning': 'The NGO is ready for a donor due diligence visit at any time: documents, registers and '
-             'displays are in order.',
+  'text': 'Organization is due diligence ready with required documents, display materials and preparedness any time of '
+          'the year.',
+  'meaning': 'The NGO is ready for a donor due diligence visit at any time: documents, registers and displays are in '
+             'order.',
   'fields': [{'key': 'k1', 'type': 'd', 'label': 'Date documents were last checked'}],
   'note': 'Good practice.'},
  {'id': 'R24',
   'module': 'R',
-  'text': 'Volunteer Engagement opportunity with guidelines/policy exists and atleast 2 volunteers are '
-          'engaged based on skills and expertise worked with the organisation',
-  'meaning': 'A volunteer policy exists and at least 2 skilled volunteers worked with the NGO in the last 6 '
-             'months. Mark NA if the NGO does not engage volunteers.',
-  'fields': [{'key': 'k1',
-              'type': 'n',
-              'limit': ['>=', 2],
-              'label': 'Number of volunteers engaged this year',
-              'int': True},
+  'text': 'Volunteer Engagement opportunity with guidelines/policy exists and atleast 2 volunteers are engaged based '
+          'on skills and expertise worked with the organisation',
+  'meaning': 'A volunteer policy exists and at least 2 skilled volunteers worked with the NGO in the last 6 months. '
+             'Mark NA if the NGO does not engage volunteers.',
+  'fields': [{'key': 'k1', 'type': 'n', 'limit': ['>=', 2], 'label': 'Number of volunteers engaged this year'},
              {'key': 'k2', 'type': 'd', 'label': 'Date of guidelines or policy'}],
   'note': 'Good practice.',
   'naAllowed': True}]
@@ -1725,9 +1596,7 @@ FIRST_LOOK = [{'id': 'S01', 'text': 'Do you have a working website?', 'linkLabel
  {'id': 'S05',
   'text': 'Can visitors read your latest annual report and audited accounts on the website?',
   'dependsOn': 'S01'},
- {'id': 'S06',
-  'text': 'Does the website describe your programs with results and photos?',
-  'dependsOn': 'S01'},
+ {'id': 'S06', 'text': 'Does the website describe your programs with results and photos?', 'dependsOn': 'S01'},
  {'id': 'S07',
   'text': 'Does the website show your address, phone number and an official email ID?',
   'dependsOn': 'S01'},
@@ -1735,9 +1604,7 @@ FIRST_LOOK = [{'id': 'S01', 'text': 'Do you have a working website?', 'linkLabel
   'text': 'Do you have profiles on at least 3 social media platforms?',
   'linkLabel': 'Links to your profiles',
   'linkType': 'text'},
- {'id': 'S09',
-  'text': 'Do you post at least 2 updates a month on every platform you use?',
-  'dependsOn': 'S08'},
+ {'id': 'S09', 'text': 'Do you post at least 2 updates a month on every platform you use?', 'dependsOn': 'S08'},
  {'id': 'S10',
   'text': 'Do your social media pages use the same name and logo as your website, and link to it?',
   'dependsOn': 'S08'}]

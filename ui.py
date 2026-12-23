@@ -6,6 +6,8 @@ background worker within moments (db.save_*_later), so clicks do not wait for th
 
 from __future__ import annotations
 
+import os
+import time
 from datetime import date
 from html import escape
 from pathlib import Path
@@ -13,18 +15,28 @@ from pathlib import Path
 import streamlit as st
 
 import db
+import guided
 import scoring
 from questions import FIRST_LOOK, MODULES, QUESTIONS, QUICK_IDS
 
+# Wording from "Credibility Assessment Web Forms Preview v1.8.html"
+OWNER = os.getenv("ASSESSMENT_OWNER") or "Asteya Services Pvt Ltd"
+CONTACT = os.getenv("CONTACT_EMAIL") or "contact@asteyaservices.com"
+MISSION = "Our mission: Build a Credible and Effective Social Sector."
+ORG_LABEL = "Registered full name of the organisation"
 FORMS = {
-    "first": {"name": "First look", "about": "10 questions on your website and social media.",
+    "first": {"name": "First look credibility", "about": "10 questions on your website and social media.",
               "short": "A quick look at how your NGO appears online: website and social media."},
-    "quick": {"name": "Quick diagnostic", "about": "A shorter check: 40 key parameters across all 8 modules.",
-              "short": "Key checks across all 8 areas, from compliance to fundraising."},
+    "quick": {"name": "Quick diagnostic", "about": "A shorter check: 40 key parameters across all 8 dimensions.",
+              "short": "A shorter check: 40 key parameters across all 8 dimensions."},
     "detailed": {"name": "Detailed diagnostic",
                  "about": "The full check. No uploads: you enter key details from each document, such as its number and date.",
                  "short": "The full check. No uploads: you enter key details from each document."},
+    "guided": {"name": guided.NAME, "about": guided.ABOUT,
+               "short": "The Detailed diagnostic with an Asteya expert, who checks your documents."},
 }
+SELF_FORMS = ("first", "quick", "detailed")  # open to every NGO; "guided" opens once Asteya accepts a request
+PROOF_FORMS = ("detailed", "guided")  # key details are checked
 STATUS = {"A": "Available", "N": "Not Available", "D": "Applied/Draft", "X": "NA"}
 BAND = {"high": ("90% or above", "green", "#0AAC23"), "mid": ("75% to 89.9%", "orange", "#FBB315"),
         "low": ("Below 75%", "red", "#DC3C3D")}
@@ -43,13 +55,15 @@ MIN_DATE, MAX_DATE = date(1850, 1, 1), date(2100, 12, 31)
 MODULE_ICON = {"C": ":material/gavel:", "F": ":material/account_balance:", "G": ":material/groups:",
                "H": ":material/badge:", "M": ":material/computer:", "L": ":material/flag:",
                "P": ":material/assignment:", "R": ":material/volunteer_activism:"}
-FORM_ICON = {"first": ":material/travel_explore:", "quick": ":material/bolt:", "detailed": ":material/fact_check:"}
+FORM_ICON = {"first": ":material/travel_explore:", "quick": ":material/bolt:", "detailed": ":material/fact_check:",
+             "guided": ":material/support_agent:"}
 
 
 ASSETS = Path(__file__).resolve().parent / "assets"
 LOTUS = str(ASSETS / "asteya_lotus.png")
 LOGO = str(ASSETS / "asteya_logo.svg")
-FORM_SIZE = {"first": "10 questions", "quick": "40 parameters", "detailed": "180 parameters"}
+FORM_SIZE = {"first": "10 questions", "quick": "40 parameters", "detailed": "180 parameters",
+             "guided": "180 parameters, with documents"}
 
 
 def style() -> None:
@@ -65,13 +79,17 @@ def style() -> None:
       /* Signed-in top bar: white with a hairline (Register/Sign in override this in auth_ui.py) */
       [data-testid="stHeader"] { background: rgba(255,255,255,.88); backdrop-filter: blur(8px);
         -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid #ece8f8; }
-      /* Top menu shows only My forms, Score dashboard (and Admin). "Fill in" is opened from the form
-         cards on My forms, and Account sits in the name menu at the right, so their tabs are hidden.
-         The pages stay registered, so st.switch_page and page links to them still work. */
+      /* Top menu shows only Home, Score dashboard (and Admin). "Fill in" is opened from the form
+         cards on Home (so is Expert-Guided), and Account sits in the name menu at the right, so their
+         tabs are hidden. The pages stay registered, so st.switch_page and page links to them still work. */
       [data-testid="stTopNavLinkContainer"]:has(a[href$="/assessment"]),
       [data-testid="stTopNavLinkContainer"]:has(a[href$="/account"]),
+      [data-testid="stTopNavLinkContainer"]:has(a[href$="/guided"]),
+      [data-testid="stTopNavLinkContainer"]:has(a[href$="/privacy"]),
       [data-testid="stSidebarNavLinkContainer"]:has(a[href$="/assessment"]),
-      [data-testid="stSidebarNavLinkContainer"]:has(a[href$="/account"]) { display: none; }
+      [data-testid="stSidebarNavLinkContainer"]:has(a[href$="/account"]),
+      [data-testid="stSidebarNavLinkContainer"]:has(a[href$="/guided"]),
+      [data-testid="stSidebarNavLinkContainer"]:has(a[href$="/privacy"]) { display: none; }
       /* Phones: Streamlit moves the menu into a side panel opened by a ☰ button at the top right.
          It sits just after the logo, so the logo gets smaller and the account menu shows only its icon. */
       @media (max-width: 640px) {
@@ -219,7 +237,8 @@ def page_header(eyebrow: str, title: str, lead: str = "", stats: str = "") -> No
     """The page's title band: small caps line, title, one sentence, and optional stat boxes on the right.
     Arguments are plain text except stats, which is ready HTML (escape any user text in it)."""
     lead_html = f"<p>{escape(lead)}</p>" if lead else ""
-    st.html(f"""<div class="pg-band"><div><div class="pg-eyebrow">{escape(eyebrow)}</div>
+    eyebrow_html = f'<div class="pg-eyebrow">{escape(eyebrow)}</div>' if eyebrow else ""
+    st.html(f"""<div class="pg-band"><div>{eyebrow_html}
       <h1>{escape(title)}</h1>{lead_html}</div>{f'<div class="pg-stats">{stats}</div>' if stats else ""}</div>""")
 
 
@@ -335,8 +354,10 @@ def check_account() -> None:
         return
     s = _account_status(u["id"])
     note = None
-    if s is None or not s["active"]:
-        note = "This account is turned off. Contact the Asteya Services team."
+    if s is None:  # erased on request
+        note = "This account has been erased."
+    elif not s["active"]:
+        note = f"This account is turned off. Write to {CONTACT}."
     elif s["must_change_password"] and not u.get("must_change_password"):
         note = "Your password was reset by an admin. Sign in with the temporary password you were given."
     if note:
@@ -358,6 +379,7 @@ def user_menu() -> None:
             st.caption(f":material/apartment: {md(u['org_name'])}  \n:material/mail: {md(u['email'])}")
             st.divider()
             st.page_link("app_pages/account.py", label="Account and password", icon=":material/manage_accounts:")
+            st.page_link("app_pages/privacy.py", label="Privacy notice", icon=":material/policy:")
             st.button("Sign out", icon=":material/logout:", on_click=sign_out, type="tertiary")
 
 
@@ -448,6 +470,34 @@ def submission_detail(submission_id: int) -> tuple[list[dict], list[dict]]:
     return db.submission_modules(submission_id), db.submission_gaps(submission_id)
 
 
+def assist() -> dict | None:
+    """This NGO's latest Expert-Guided request (None if it never sent one). Read again after a minute,
+    so an admin accepting or closing it reaches a session that is already open."""
+    now = time.monotonic()
+    if "assist" not in st.session_state or now - st.session_state.get("assist_at", 0) > 60:
+        st.session_state.assist = db.assist_latest(user()["id"])
+        st.session_state.assist_at = now
+    return st.session_state.assist
+
+
+def forget_assist() -> None:
+    st.session_state.pop("assist", None)
+
+
+def fill_forms() -> list[str]:
+    """Forms this NGO can fill in now: the three self-checks, plus the Expert-Guided Assessment while
+    Asteya's engagement is open (accepted)."""
+    a = assist()
+    return list(SELF_FORMS) + (["guided"] if a and a["status"] == "accepted" else [])
+
+
+def guided_docs() -> list[dict]:
+    """This NGO's uploaded documents (Expert-Guided Assessment). Loaded once per session."""
+    if "guided_docs" not in st.session_state:
+        st.session_state.guided_docs = db.documents(user()["id"], "upload")
+    return st.session_state.guided_docs
+
+
 def forms_started() -> set[str]:
     """Forms with at least one answer: from answers already loaded in this session, else one query."""
     if "forms_started" not in st.session_state:
@@ -465,7 +515,7 @@ def compute(form: str, ans: dict, prof: dict) -> dict:
     qs = questions_for(form)
     if form == "first":
         return scoring.evaluate_first(qs, ans)
-    return scoring.evaluate(qs, MODULES, ans, prof, today(), proof=form == "detailed")
+    return scoring.evaluate(qs, MODULES, ans, prof, today(), proof=form in PROOF_FORMS)
 
 
 def _answer(form: str, qid: str) -> dict:
@@ -620,7 +670,7 @@ def question_card(form: str, q: dict, r: dict, number: int, highlight: bool) -> 
             st.text_input("Why does this not apply?", value=a.get("naReason", ""), max_chars=300, key=nkey,
                           on_change=_on_text, args=(form, q["id"], "naReason", nkey),
                           placeholder="Needed: NA counts only with a reason")
-        if form == "detailed" and status == "A":
+        if form in PROOF_FORMS and status == "A":
             info = a.get("info") or {}
             fields = scoring.fields_for(q, profile())
             cols = st.columns(2)
@@ -631,7 +681,71 @@ def question_card(form: str, q: dict, r: dict, number: int, highlight: bool) -> 
             if share and not share["over"]:
                 st.caption(f"Share spent on beneficiaries: **{share['share']:.1f}%**")
             if r["problems"]:
-                st.warning("Scores 0 until corrected: " + ". ".join(p["msg"] for p in r["problems"]) + ".",
+                st.warning("Scores 0. " + ". ".join(p["msg"] for p in r["problems"]) + ".",
                            icon=":material/warning:")
+        if form == "guided" and status in ("A", "D"):
+            _uploads(q["id"])
         if r.get("conflict"):
             st.error(r["conflict"], icon=":material/error:")
+
+
+# ---------- Expert-Guided Assessment: documents for a parameter ----------
+
+def _on_upload(qid: str, key: str) -> None:
+    """Keep each chosen file (on disk + a documents row), then empty the uploader for the next one."""
+    files = st.session_state.get(key) or []
+    uid, errors = user()["id"], []
+    forget_assist()
+    if (assist() or {}).get("status") != "accepted":  # closed meanwhile: no more uploads
+        st.session_state[f"up_err_{qid}"] = "Uploads are closed. Your Expert-Guided request is no longer open."
+        return
+    for f in files:
+        problem = guided.check_upload(f.name, f.size)
+        if problem:
+            errors.append(f"{f.name}: {problem}")
+            continue
+        stored = guided.save_file(f.getvalue())
+        try:
+            db.document_add(uid, "upload", qid, f.name, f.size, stored, uid)
+        except Exception:  # noqa: BLE001 - do not leave an orphan file behind
+            guided.delete_file(stored)
+            errors.append(f"{f.name}: the upload did not finish. Please try again.")
+    st.session_state.pop("guided_docs", None)
+    st.session_state[f"up_err_{qid}"] = " ".join(errors)
+    st.session_state[f"up_n_{qid}"] = st.session_state.get(f"up_n_{qid}", 0) + 1  # a fresh, empty uploader
+
+
+def _on_remove_doc(doc_id: int) -> None:
+    uid = user()["id"]
+    stored = db.document_delete(doc_id, uid, uid)
+    if stored:
+        guided.delete_file(stored)
+    st.session_state.pop("guided_docs", None)
+
+
+def doc_bytes(doc_id: int, owner_id: int) -> bytes:
+    """A document's file, only if it belongs to owner_id (the caller passes the signed-in NGO, or the NGO an
+    admin is looking at after checking the admin role)."""
+    d = db.document_get(doc_id, owner_id)
+    return guided.read_file(d["stored_name"]) if d else b""
+
+
+def _uploads(qid: str) -> None:
+    """Files already uploaded for this parameter, each with Download and Remove, then an uploader."""
+    uid = user()["id"]
+    for d in [d for d in guided_docs() if d["ref"] == qid]:
+        with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+            st.download_button(md(d["name"]), lambda i=d["id"]: doc_bytes(i, uid), file_name=d["name"],
+                               icon=":material/description:", type="tertiary", on_click="ignore",
+                               key=f"doc_{d['id']}")
+            st.caption(guided.size_text(d["size"]), width="content")
+            st.button("Remove", key=f"rm_doc_{d['id']}", type="tertiary", icon=":material/close:",
+                      on_click=_on_remove_doc, args=(d["id"],))
+    key = f"up_{qid}_{st.session_state.get(f'up_n_{qid}', 0)}"
+    st.file_uploader("Upload documents", type=guided.UPLOAD_TYPES, accept_multiple_files=True, key=key,
+                     max_upload_size=guided.MAX_BYTES // (1024 * 1024),
+                     on_change=_on_upload, args=(qid, key),
+                     help="You can choose several files. PDF, JPG, PNG, Word, Excel or PowerPoint, up to 10 MB each.")
+    err = st.session_state.get(f"up_err_{qid}")
+    if err:
+        st.error(err, icon=":material/error:")

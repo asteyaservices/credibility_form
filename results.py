@@ -131,11 +131,12 @@ def has_priorities(questions: list[dict]) -> bool:
 # ---------- Engine ----------
 
 def run(form: str, questions: list[dict], snap: dict, fixed=frozenset()) -> dict:
-    """The engine on a submission's saved answers (snap: answers, profile, today)."""
+    """The engine on a submission's saved answers (snap: answers, profile, today). Copies saved before
+    v1.8 are read in the v1.8 field layout."""
     if form == "first":
         return scoring.evaluate_first(questions, snap["answers"], fixed)
-    return scoring.evaluate(questions, MODULES, snap["answers"], snap["profile"], snap["today"],
-                            proof=form == "detailed", fixed=fixed)
+    return scoring.evaluate(questions, MODULES, scoring.upgrade_answers(snap["answers"]), snap["profile"],
+                            snap["today"], proof=form in ("detailed", "guided"), fixed=fixed)
 
 
 def pct(v: float) -> str:

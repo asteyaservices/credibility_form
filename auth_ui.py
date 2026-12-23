@@ -15,13 +15,13 @@ from functools import cache
 
 import streamlit as st
 
-from ui import ASSETS, FORM_SIZE
+from ui import ASSETS, FORM_SIZE, FORMS, MISSION, OWNER
 
 # Short tile texts for the hero (the long descriptions live in ui.FORMS)
 TILES = [
-    ("travel_explore", "First look", FORM_SIZE["first"], "A quick look at your website and social media."),
-    ("bolt", "Quick diagnostic", FORM_SIZE["quick"], "Key checks across all 8 core areas."),
-    ("fact_check", "Detailed diagnostic", FORM_SIZE["detailed"], "The full check, with document details."),
+    ("travel_explore", FORMS["first"]["name"], FORM_SIZE["first"], "Your website and social media."),
+    ("bolt", FORMS["quick"]["name"], FORM_SIZE["quick"], "Key parameters across all 8 dimensions."),
+    ("fact_check", FORMS["detailed"]["name"], FORM_SIZE["detailed"], "The full check, with document details."),
 ]
 
 _CSS = """<style>
@@ -112,6 +112,7 @@ _CSS = """<style>
   .ah-note b { display: block; color: #2a2475; font-weight: 600; font-size: .92rem; }
   .ah-note small { color: #6b6890; font-size: .8rem; }
 
+  .ah-mission { color: #b60a7f; font-weight: 600; font-size: .98rem; margin: 0 0 10px; }
   .ah-foot { display: flex; align-items: center; justify-content: center; gap: 22px; color: #6b6890; font-size: .82rem; margin-top: 10px; }
   .ah-foot i { width: 44px; height: 1px; background: #d9d3ef; }
 
@@ -218,8 +219,9 @@ def hero() -> None:
     st.html(f"""<div class="ah">
       <div class="ah-eyebrow">TRUST<b>·</b>TRANSPARENCY<b>·</b>IMPACT</div>
       <h1>Check how credible <br>your NGO looks, <br><span>on paper and online.</span></h1>
-      <p class="ah-lead">Register once, then use any of the three forms. <br>
-        You see your score and gaps as soon as you submit.</p>
+      <p class="ah-mission">{MISSION}</p>
+      <p class="ah-lead">Register once with {OWNER} and choose how deep to go. <br>
+        You see your score and gaps as soon as you submit, and can track your progress month by month.</p>
       <div class="ah-tiles">{tiles}</div>
       <div class="ah-art"><img src="{_art_data_uri()}" alt=""></div>
     </div>""")
@@ -264,11 +266,11 @@ def mark_invalid(keys: list[str]) -> None:
 
 
 def privacy_note() -> None:
-    st.html("""<div class="ah-note"><span>verified_user</span><div>
+    st.html(f"""<div class="ah-note"><span>verified_user</span><div>
       <b>Your information is safe with us</b>
-      <small>Only you and the Asteya Services team can see your answers. Your password is never stored in readable form.</small>
+      <small>Only you and the {OWNER} team can see your answers. Your password is never stored in readable form.</small>
     </div></div>""")
 
 
 def footer() -> None:
-    st.html(f'<div class="ah-foot"><i></i>© {date.today().year} Asteya Services · NGO Credibility Assessment<i></i></div>')
+    st.html(f'<div class="ah-foot"><i></i>© {date.today().year} {OWNER} · Credibility Assessment<i></i></div>')

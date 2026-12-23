@@ -1,5 +1,3 @@
-import os
-
 import streamlit as st
 
 import auth
@@ -21,7 +19,7 @@ def sign_in() -> None:
         row = db.get_user_by_email(email)
         if row and auth.verify_password(password, row["password_hash"]):
             if not row.get("active", 1):
-                errors["si_password"] = "This account is turned off. Contact the Asteya Services team."
+                errors["si_password"] = f"This account is turned off. Write to {ui.CONTACT}."
             else:
                 ui.sign_in_as(row)
                 try:
@@ -60,10 +58,8 @@ with form_col, st.container(key="auth_card", gap="medium"):
         st.form_submit_button("Sign in", type="primary", width="stretch", on_click=sign_in,
                               icon=":material/arrow_forward:", icon_position="right")
 
-    contact = os.getenv("CONTACT_EMAIL")
-    st.caption(f"Forgot your password? Write to {contact}: an admin will give you a temporary one." if contact
-               else "Forgot your password? Contact the Asteya Services team: an admin will give you a temporary one.",
-               text_alignment="center")
+    st.caption(f"Forgot your password? Write to {ui.CONTACT} for a new one.", text_alignment="center")
     auth_ui.privacy_note()
+    st.page_link("app_pages/privacy.py", label="Privacy notice", icon=":material/policy:")
 
 auth_ui.footer()

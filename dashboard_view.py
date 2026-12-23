@@ -165,15 +165,15 @@ def tiles(d: dict, tile_list: list[dict]) -> None:
         html(f'<div class="{cls}">{cells}</div>')
 
 
-# ---------- 4. Score by area ----------
+# ---------- 4. Score by dimension (First look: by area) ----------
 
 def areas(d: dict, on_see: Callable[[str], None]) -> None:
     form = d["form"]
     with st.container(border=True, key=f"dash_card_areas_{form}"):
-        html('<h2>Score by area</h2><p class="mu">The thin lines mark 75% and 90%.</p>')
+        html(f'<h2>Score by {D.area_word(d)}</h2><p class="mu">The thin lines mark 75% and 90%.</p>')
         widths = [21, 27, 12, 40]
         with st.container(key=f"dash_head_areas_{form}"):
-            for col, name in zip(st.columns(widths, gap="small"), ["Area", "Score", "In place", "What is missing"]):
+            for col, name in zip(st.columns(widths, gap="small"), [D.area_word(d).capitalize(), "Score", "Available", "What is missing"]):
                 with col:
                     html(f'<p class="th">{name}</p>')
         for c in d["areas"]:
@@ -188,14 +188,14 @@ def areas(d: dict, on_see: Callable[[str], None]) -> None:
                         html(f'<div class="sb"><b>{D.num(c["percent"])}%</b><div><i style="width:{c["percent"]}%;'
                              f'background:{BAR[band_of(c["percent"])]}"></i></div></div>')
                 with c3:
-                    html(f'<p class="cell"><span class="ml">In place: </span>{c["in_place"]} of {c["applicable"]}</p>')
+                    html(f'<p class="cell"><span class="ml">Available: </span>{c["in_place"]} of {c["applicable"]}</p>')
                 with c4:
                     if c["actions"]:
                         html(f'<p class="cell">{escape(D.some(c["missing"], 3))}.</p>')
                         st.button(f"See {D.plural(len(c['actions']), 'action')}", key=f"see_{form}_{c['id']}",
                                   type="tertiary", on_click=on_see, args=(c["id"],))
                     elif c["percent"] is not None:
-                        html('<p class="cell">Nothing. Everything here is in place.</p>')
+                        html('<p class="cell">Nothing. Everything here is Available.</p>')
 
 
 # ---------- 5. How the score can grow ----------
@@ -244,6 +244,37 @@ def growth_chart(d: dict) -> None:
                         alt=f"Score today {D.num(d['score'])}%, then after each group of actions: {steps}")
 
 
+# ---------- Score trend: every submission of this form ----------
+
+def trend(d: dict, points: list[dict]) -> None:
+    """points: oldest first, as dashboard_logic.trend() takes them. A line of overall scores (dates spaced
+    by real time) with the 75% and 90% lines, then a table of every submission, newest first."""
+    t = D.trend(points, [] if d["first"] else [{"id": c["id"], "name": c["name"]} for c in d["areas"]])
+    with st.container(border=True, key=f"dash_card_trend_{d['form']}"):
+        html(f'<h2>Your score trend</h2><p class="mu">{escape(t["say"])}</p>')
+        xs = [p["day"] for p in points]
+        ys = [D.r1(p["score"]) for p in points]
+        fig = go.Figure(go.Scatter(
+            x=xs, y=ys, mode="lines+markers+text", line={"color": MAIN, "width": 2},
+            marker={"size": 10, "color": MAIN, "line": {"color": "#fff", "width": 2}},
+            text=[f"{D.num(y)}%" if i in (0, len(ys) - 1) else "" for i, y in enumerate(ys)],
+            textposition="top center", textfont={"size": 13, "color": INK},
+            customdata=[D.show_date(x) for x in xs], hovertemplate="%{customdata}: %{y}%<extra></extra>"))
+        for mark in (75, 90):
+            fig.add_hline(y=mark, line={"color": "#8b87a3", "width": 1, "dash": "dash"},
+                          annotation_text=f"{mark}%", annotation_position="right",
+                          annotation_font={"size": 12, "color": SOFT})
+        fig.update_layout(
+            height=260, margin={"l": 4, "r": 44, "t": 24, "b": 4}, showlegend=False, dragmode=False,
+            plot_bgcolor="#fff", paper_bgcolor="#fff", font={"family": "Inter, sans-serif", "color": INK, "size": 13},
+            xaxis={"fixedrange": True, "showgrid": False, "tickformat": "%d %b %Y",
+                   "tickvals": xs if len(xs) <= 6 else None},
+            yaxis={"range": [0, 108], "fixedrange": True, "tickvals": [0, 50, 100], "gridcolor": "#efedf5"})
+        st.plotly_chart(fig, theme=None, key=f"trend_{d['form']}", config={"displayModeBar": False, "responsive": True},
+                        alt="Overall score at each submission. The figures are in the table below.")
+        st.dataframe(t["rows"], hide_index=True)
+
+
 # ---------- 6. Action plan ----------
 
 def action_plan(d: dict, area_key: str, type_key: str, all_key: str, on_update: Callable[[str], None] | None,
@@ -263,7 +294,8 @@ def action_plan(d: dict, area_key: str, type_key: str, all_key: str, on_update: 
             st.session_state[type_key] = ""
         with filters:
             with st.container(horizontal=True, gap="small"):
-                st.selectbox("Area", area_ids, key=area_key, format_func=lambda k: names.get(k, "All areas"),
+                st.selectbox(D.area_word(d).capitalize(), area_ids, key=area_key,
+                             format_func=lambda k: names.get(k, f"All {D.area_word(d)}s"),
                              width=230)
                 if not first:
                     st.selectbox("Type", type_ids, key=type_key, format_func=lambda k: D.GROUPS.get(k, "All types"),
@@ -323,7 +355,7 @@ def all_answers(d: dict) -> None:
     with st.container(border=True, key=f"dash_card_all_{d['form']}"):
         html("<h2>All answers</h2>")
         for c in d["areas"]:
-            with st.expander(f"{c['name']}: {c['in_place']} of {c['applicable']} in place", key=f"all_{d['form']}_{c['id']}"):
+            with st.expander(f"{c['name']}: {c['in_place']} of {c['applicable']} Available", key=f"all_{d['form']}_{c['id']}"):
                 items = "".join(
                     f'<li>{icon(d["status"][qid])}<span>{escape(d["items"][qid]["short_name"])}'
                     f'<span>, {escape(say[d["status"][qid]].lower())}</span></span></li>' for qid in c["questions"])

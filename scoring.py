@@ -1,4 +1,7 @@
-"""Scoring rules: a Python port of the preview's JavaScript engine, plus the review fixes.
+"""Scoring rules: a Python port of the v1.8 preview's JavaScript engine (Engine.evaluate), plus the review
+fixes. The v1.8 question bank no longer uses the older "int", "allowed", "gap" and "naGroup" rules, so
+those code paths stay but do nothing; time limits now come from each parameter's "time" (timing()).
+Scores are rounded down to one decimal (agreed earlier), not half-up as in the preview.
 
 Answers use this shape, per question id:
     {"status": "A"|"N"|"D"|"X"|None, "naReason": str, "link": str, "info": {field_key: str}}
@@ -156,6 +159,144 @@ def contradictions(q: dict, info: dict, profile: dict) -> list[tuple[str, str]]:
     return out
 
 
+# ---- Key details saved before v1.8. Five parameters gained a year field (or a choice) in v1.8, which moved
+# their other fields to new keys. probe: an old-only sign (a date where v1.8 keeps a year or a choice);
+# moves: old key -> new key; anything else the probe stood for is dropped (C52's appointment date has
+# no v1.8 equivalent). Applying it twice changes nothing, because the probe is no longer a date.
+V18_FIELD_MOVES = {
+    "C06": ("k2", {"k2": "k3"}),
+    "C28": ("k2", {"k2": "k3"}),
+    "C27": ("k1", {"k1": "k2", "k2": "k3"}),
+    "C43": ("k1", {"k1": "k2", "k2": "k3"}),
+    "C52": ("k2", {"k3": "k4"}),
+}
+_ISO_DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def upgrade_info(qid: str, info: dict) -> dict:
+    """Key details of one parameter in the v1.8 layout (a new dict only when something moved)."""
+    rule = V18_FIELD_MOVES.get(qid)
+    if not rule or not info:
+        return info
+    probe, moves = rule
+    if not _ISO_DAY.fullmatch(_text(info.get(probe))) or any(_text(info.get(k)) for k in set(moves.values()) - set(moves)):
+        return info
+    out = {k: v for k, v in info.items() if k not in moves and k != probe}
+    for old, new in moves.items():
+        if _text(info.get(old)):
+            out[new] = info[old]
+    return out
+
+
+def upgrade_answers(answers: dict) -> dict:
+    """All answers in the v1.8 layout; the given dict is never changed."""
+    if not any(qid in V18_FIELD_MOVES for qid in answers):
+        return answers
+    return {qid: ({**a, "info": upgrade_info(qid, a.get("info") or {})} if qid in V18_FIELD_MOVES else a)
+            for qid, a in answers.items()}
+
+
+# ---- Time limits stated in the parameter's own wording (v1.8 "time"). Late scores 0.
+# Government extensions are not counted. Dates are ISO strings, so they compare as text.
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def show(d: str) -> str:
+    """2026-10-05 -> 5 Oct 2026."""
+    return f"{int(d[8:])} {MONTHS[int(d[5:7]) - 1]} {d[:4]}"
+
+
+def add_days(d: str, n: int) -> str:
+    return (date.fromisoformat(d) + timedelta(days=n)).isoformat()
+
+
+def add_workdays(d: str, n: int) -> str:
+    """n Monday-Friday days after d (public holidays are not counted out)."""
+    day = date.fromisoformat(d)
+    while n > 0:
+        day += timedelta(days=1)
+        if day.weekday() < 5:
+            n -= 1
+    return day.isoformat()
+
+
+def add_month(d: str) -> str:
+    """One calendar month later; 31 Jan becomes the last day of February."""
+    y, m, day = (int(x) for x in d.split("-"))
+    y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    last = (date(y + (m == 12), m % 12 + 1, 1) - timedelta(days=1)).day
+    return date(y, m, min(day, last)).isoformat()
+
+
+def _next_year(y: str) -> str:
+    """2025 -> 2026; 2025-26 -> 2026-27."""
+    if len(y) == 4:
+        return str(int(y) + 1)
+    return f"{int(y[:4]) + 1}-{(int(y[:4]) + 2) % 100:02d}"
+
+
+def due_date(q: dict, year: str) -> str:
+    return f"{int(year[:4]) + q['time']['after']}-{q['time']['md']}"
+
+
+def latest_due(q: dict, today: str) -> str:
+    """The latest year whose due date has passed."""
+    year_field = next(f for f in q["fields"] if f["key"] == q["time"]["year"])
+    y = "2015" if year_field["type"] == "yr" else "2015-16"
+    while due_date(q, _next_year(y)) < today:
+        y = _next_year(y)
+    return y
+
+
+def timing(q: dict, info: dict, today: str) -> dict | None:
+    """A problem ({"kind", "msg"}) when the parameter's own time limit is not met, else None.
+    Fields that are missing or not valid are reported by check_field instead, so they are skipped here."""
+    t = q.get("time")
+    if not t:
+        return None
+    by_key = {f["key"]: f for f in q["fields"]}
+
+    def label(k: str) -> str:
+        return by_key[k]["label"]
+
+    def good(k: str) -> bool:
+        return check_field(by_key[k], info.get(k), today) is None
+
+    def late(msg: str) -> dict:
+        extension = q.get("module") == "C" and t.get("md") != "10-30"
+        return {"kind": "late", "msg": msg + (" (government extensions are not counted)" if extension else "")}
+
+    def wrong(msg: str) -> dict:
+        return {"kind": "invalid", "msg": msg}
+
+    if t["kind"] == "due":
+        if not good(t["year"]):
+            return None
+        y, need = _text(info.get(t["year"])), latest_due(q, today)
+        if y < need:
+            return late(f"{label(t['year'])} is {y}, but {need} was due by {show(due_date(q, need))}")
+        if not good(t["date"]):
+            return None
+        d, end, by = _text(info.get(t["date"])), f"{int(y[:4]) + 1}-03-31", due_date(q, y)
+        if t["after"] and len(y) > 4 and d <= end:
+            return wrong(f"{label(t['date'])} is before the end of {y}")
+        return late(f"{label(t['date'])} is {show(d)}, after the due date {show(by)}") if d > by else None
+
+    if not good(t["from"]) or not good(t["to"]) or (t.get("option") and not good(t["option"])):
+        return None
+    a, b = _text(info.get(t["from"])), _text(info.get(t["to"]))
+    if b < a:
+        return wrong(f"{label(t['to'])} is before {label(t['from']).lower()}")
+    if t["kind"] == "notice":
+        if add_days(a, t["days"]) > b:
+            return late(f"Notice was sent on {show(a)}, less than {t['days']} days before the meeting on {show(b)}")
+        return None
+    days = (t.get("optionDays") or {}).get(_text(info.get(t["option"]))) if t.get("option") else None
+    days = days or t.get("days")
+    by = add_month(a) if t["kind"] == "month" else add_workdays(a, days) if t["kind"] == "workdays" else add_days(a, days)
+    return late(f"{label(t['to'])} is {show(b)}, after the due date {show(by)}") if b > by else None
+
+
 def beneficiary_share(q: dict, info: dict) -> dict | None:
     fields = q.get("fields", [])
     t = next((f for f in fields if f["type"] == "tot"), None)
@@ -256,6 +397,9 @@ def evaluate(questions: list[dict], modules: list[dict], answers: dict, profile:
             s = beneficiary_share(q, info)
             if s and s["over"]:
                 problems.append({"kind": "invalid", "msg": "Expenses on beneficiaries cannot be more than total expenses"})
+            late = timing(q, info, today)
+            if late:
+                problems.append(late)
             c = contradictions(q, info, profile)
             r["contradicts"] = bool(c)
             problems += [{"kind": k, "msg": m} for k, m in c]

@@ -1,4 +1,3 @@
-import os
 import re
 
 import streamlit as st
@@ -6,14 +5,10 @@ import streamlit as st
 import auth
 import auth_ui
 import db
+import privacy
 import ui
 
-owner = os.getenv("ASSESSMENT_OWNER") or "Asteya Services"
-contact = os.getenv("CONTACT_EMAIL")
-consent_text = (f"I agree that :blue[{owner}] may store the details and answers I enter, use them to prepare my "
-                "assessment, and contact me about it.")
-if contact:
-    consent_text += f" To see, correct or delete my data, I can write to {contact}."
+consent_text = privacy.account_consent(ui.OWNER)  # saved word for word with the consent record
 
 
 def create_account() -> None:
@@ -38,14 +33,15 @@ def create_account() -> None:
     elif len(re.sub(r"\D", "", phone)) < 10:
         errors["reg_phone"] = "Enter at least 10 digits."
     if not org:
-        errors["reg_org"] = "Enter your organisation's name."
+        errors["reg_org"] = "Enter the registered full name of the organisation."
     if len(password) < 8:
         errors["reg_password"] = "Use at least 8 characters."
     if not st.session_state.get("reg_consent"):
         errors["reg_consent"] = "Please tick this box to create your account."
     if not errors:
         try:
-            uid = db.create_user(name, email, phone, org, auth.hash_password(password))
+            uid = db.create_user(name, email, phone, org, auth.hash_password(password),
+                                 consent=privacy.record(privacy.ACCOUNT, ui.OWNER, ui.CONTACT, consent_text, "register"))
         except db.EmailTaken:
             errors["reg_email"] = "This email ID is already registered. Use Sign in instead."
         else:
@@ -83,13 +79,16 @@ with form_col, st.container(key="auth_card", gap="medium"):
                           icon=":material/call:", key="reg_phone")
             auth_ui.field_error(errors.get("reg_phone"))
         with c2:
-            st.text_input("Organisation name", max_chars=200, autocomplete="organization",
-                          placeholder="Registered name", icon=":material/account_balance:", key="reg_org")
+            st.text_input(ui.ORG_LABEL, max_chars=200, autocomplete="organization",
+                          placeholder="As on the registration certificate", icon=":material/account_balance:",
+                          key="reg_org")
             auth_ui.field_error(errors.get("reg_org"))
-        st.text_input("Password", type="password", autocomplete="new-password",
+        st.text_input("Choose a password (at least 8 characters)", type="password", autocomplete="new-password",
                       placeholder="At least 8 characters", icon=":material/lock:", key="reg_password")
         auth_ui.field_error(errors.get("reg_password"))
-        st.checkbox(consent_text, key="reg_consent")
+        with st.expander("Privacy notice: what we collect, why, and your rights", icon=":material/policy:"):
+            st.markdown(privacy.notice(ui.OWNER, ui.CONTACT))
+        st.checkbox(ui.md(consent_text), key="reg_consent")
         auth_ui.field_error(errors.get("reg_consent"))
         auth_ui.error_summary(len(errors))
         st.form_submit_button("Create account", type="primary", width="stretch", on_click=create_account,

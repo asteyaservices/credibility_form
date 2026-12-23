@@ -80,7 +80,7 @@ def test_non_admin_cannot_open_the_admin_page():
     ngo = make_user("Asha", "Seva Trust")
     at = app_as(ngo)
     at.switch_page("app_pages/admin.py").run()
-    # Not even registered for an NGO: Streamlit opens My forms instead
+    # Not even registered for an NGO: Streamlit opens Home instead
     assert "All NGOs at a glance" not in html(at) and not at.tabs
 
 

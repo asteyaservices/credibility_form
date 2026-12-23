@@ -4,7 +4,7 @@ from decimal import Decimal
 
 USERS, PROFILES, ANSWERS, DETAILS, SUBS, MODS, GAPS = {}, {}, {}, {}, [], [], []
 SNAPS, PLANS, SESSIONS = {}, {}, {}
-ADMIN_LOG = []
+ADMIN_LOG, REQUESTS, DOCS, CONSENTS = [], [], [], []
 SESSION_DAYS = 30
 
 
@@ -20,13 +20,30 @@ def ensure_schema():
     pass
 
 
-def create_user(name, email, phone, org, password_hash):
+def create_user(name, email, phone, org, password_hash, consent=None):
     if any(u["email"] == email for u in USERS.values()):
         raise EmailTaken
-    uid = len(USERS) + 1
+    uid = max(USERS, default=0) + 1
     USERS[uid] = dict(id=uid, name=name, email=email, phone=phone, org_name=org, password_hash=password_hash,
                       role="ngo", active=1, must_change_password=0, last_login_at=None, created_at=datetime.now())
+    if consent:
+        _consent(uid, email, consent, "given")
     return uid
+
+
+def _consent(uid, email, c, action):
+    import privacy
+    CONSENTS.append(dict(user_id=uid, email_sha256=privacy.email_sha256(email), purpose=c["purpose"], action=action,
+                         notice_version=c["notice_version"], notice_sha256=c.get("notice_sha256"),
+                         consent_text=c.get("consent_text"), source=c["source"], created_at=datetime.now()))
+
+
+def consents(uid):
+    return [dict(c) for c in CONSENTS if c["user_id"] == uid]
+
+
+def backfill_consents():
+    return 0
 
 
 def get_user_by_email(email):
@@ -84,7 +101,7 @@ def forms_started(uid):
 
 def save_submission(uid, form, r, questions, snapshot=None):
     import copy
-    sid = len(SUBS) + 1
+    sid = max((x["id"] for x in SUBS), default=0) + 1
     SNAPS[sid] = copy.deepcopy(snapshot)
     SUBS.append(dict(id=sid, user_id=uid, form=form, overall=Decimal(str(r["overall"])), band=r["band"],
                      questions=questions, gaps_count=len(r["gaps"]), submitted_at=datetime.now()))
@@ -116,7 +133,7 @@ def reset():
     """Empty every table (between tests)."""
     for t in (USERS, PROFILES, ANSWERS, DETAILS, SNAPS, PLANS, SESSIONS):
         t.clear()
-    for t in (SUBS, MODS, GAPS, ADMIN_LOG):
+    for t in (SUBS, MODS, GAPS, ADMIN_LOG, REQUESTS, DOCS, CONSENTS):
         t.clear()
 
 
@@ -269,3 +286,124 @@ def admin_activity(limit=300):
         out.append(dict(created_at=e["created_at"], admin=a["name"], admin_email=a["email"], action=e["action"],
                         detail=e["detail"], org_name=u.get("org_name"), email=u.get("email")))
     return out
+
+
+# ---------- Expert-Guided Assessment ----------
+class SlotTaken(Exception):
+    pass
+
+
+class RequestOpen(Exception):
+    pass
+
+
+OPEN = ("interested", "accepted")
+
+
+def assist_latest(uid):
+    mine = [r for r in REQUESTS if r["user_id"] == uid]
+    return dict(mine[-1]) if mine else None
+
+
+def slots_taken(day):
+    return [r["slot"] for r in REQUESTS if r["call_date"] == day and r["status"] in OPEN and r["slot"]]
+
+
+def assist_create(uid, contact_by, call_date, slot, note, consent=None):
+    if any(r["user_id"] == uid and r["status"] in OPEN for r in REQUESTS):
+        raise RequestOpen
+    if contact_by == "Phone" and slot in slots_taken(call_date):
+        raise SlotTaken
+    rid = len(REQUESTS) + 1
+    phone = contact_by == "Phone"
+    REQUESTS.append(dict(id=rid, user_id=uid, status="interested", contact_by=contact_by,
+                         call_date=call_date if phone else None, slot=slot if phone else None, note=note or "",
+                         asked_at=datetime.now(), updated_at=datetime.now()))
+    if consent:
+        _consent(uid, USERS[uid]["email"], consent, "given")
+    return rid
+
+
+def admin_assist_requests():
+    return [dict(r, org_name=USERS[r["user_id"]]["org_name"], name=USERS[r["user_id"]]["name"],
+                 email=USERS[r["user_id"]]["email"], phone=USERS[r["user_id"]]["phone"]) for r in reversed(REQUESTS)]
+
+
+def admin_assist_set_status(admin_id, rid, status):
+    r = next(x for x in REQUESTS if x["id"] == rid)
+    if r["status"] not in (("interested",) if status == "accepted" else OPEN):
+        return
+    r["status"] = status
+    uid = r["user_id"]
+    if status == "accepted" and not any(u == uid and f == "guided" for (u, f, q) in ANSWERS):
+        for (u, f, q), a in list(ANSWERS.items()):
+            if u == uid and f == "detailed":
+                ANSWERS[(u, "guided", q)] = dict(a)
+        for (u, f, q, k), v in list(DETAILS.items()):
+            if u == uid and f == "detailed":
+                DETAILS[(u, "guided", q, k)] = v
+    _log(admin_id, uid, f"guided_{status}", f"Expert-Guided request {rid}")
+
+
+def documents(uid, kind):
+    return [dict(d) for d in DOCS if d["user_id"] == uid and d["kind"] == kind]
+
+
+def document_add(uid, kind, ref, name, size, stored_name, added_by):
+    did = max([d["id"] for d in DOCS], default=0) + 1
+    DOCS.append(dict(id=did, user_id=uid, kind=kind, ref=ref, name=name, size=size, stored_name=stored_name,
+                     added_by=added_by, created_at=datetime.now()))
+    if added_by != uid:
+        _log(added_by, uid, "add_report", f"{ref}: {name}")
+    return did
+
+
+def document_get(did, uid):
+    return next((dict(d) for d in DOCS if d["id"] == did and d["user_id"] == uid), None)
+
+
+def document_delete(did, uid, by):
+    d = next((d for d in DOCS if d["id"] == did and d["user_id"] == uid), None)
+    if not d:
+        return None
+    DOCS.remove(d)
+    return d["stored_name"]
+
+
+class CannotErase(Exception):
+    pass
+
+
+def admin_erase_user(admin_id, uid, notice_version):
+    u = USERS.get(uid)
+    if not u:
+        return []
+    if u["role"] == "admin" or uid == admin_id:
+        raise CannotErase("Remove the admin role first. Your own account cannot be erased here.")
+    if any(x["admin_id"] == uid for x in ADMIN_LOG):
+        raise CannotErase("This person made admin changes, which the activity log must keep. Ask a developer.")
+    for p in sorted({c["purpose"] for c in CONSENTS if c["user_id"] == uid and c["action"] == "given"}):
+        _consent(uid, u["email"], {"purpose": p, "notice_version": notice_version, "source": "erasure"}, "withdrawn")
+    files = [d["stored_name"] for d in DOCS if d["user_id"] == uid]
+    for c in CONSENTS:
+        if c["user_id"] == uid:
+            c["user_id"] = None
+    for x in ADMIN_LOG:
+        if x["user_id"] == uid:
+            x["user_id"] = None
+    for table in (ANSWERS, DETAILS, PLANS):
+        for k in [k for k in table if k[0] == uid]:
+            del table[k]
+    PROFILES.pop(uid, None)
+    sids = {x["id"] for x in SUBS if x["user_id"] == uid}
+    SUBS[:] = [x for x in SUBS if x["user_id"] != uid]
+    MODS[:] = [m for m in MODS if m.get("submission_id") not in sids]
+    GAPS[:] = [g for g in GAPS if g.get("submission_id") not in sids]
+    for sid in sids:
+        SNAPS.pop(sid, None)
+    REQUESTS[:] = [r for r in REQUESTS if r["user_id"] != uid]
+    DOCS[:] = [d for d in DOCS if d["user_id"] != uid]
+    _end_sessions(uid)
+    del USERS[uid]
+    _log(admin_id, None, "erase_account", f"Account {uid} erased on request ({len(files)} files)")
+    return files

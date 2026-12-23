@@ -11,7 +11,7 @@ db = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(db)
 
 TABLES = {"users", "profiles", "answers", "answer_details", "submissions", "module_scores", "gaps",
-          "submission_snapshots", "plan_items", "login_sessions", "admin_log"}
+          "submission_snapshots", "plan_items", "login_sessions", "admin_log", "assist_requests", "documents", "consents"}
 
 
 def test_every_statement_is_whole():

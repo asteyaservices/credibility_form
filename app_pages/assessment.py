@@ -1,6 +1,6 @@
 """Fill in: form picker, title band with progress, then the questions.
 
-First look shows its 10 questions on one page. Quick and Detailed go one section at a time, with a
+First look shows its 10 questions on one page. Quick, Detailed and Expert-Guided go one section at a time, with a
 sticky section list on the left and Previous / Next / Submit at the bottom of each section.
 """
 
@@ -15,10 +15,14 @@ user = ui.user()
 
 # Which form: set by the home page, or picked here.
 # After a page refresh the session is new, so the form and section are read back from the address.
+# Expert-Guided is offered only while Asteya's engagement is open (request accepted).
+allowed = ui.fill_forms()
 if "form_pick" not in st.session_state:
     url_form = st.query_params.get("form")
     st.session_state.form_pick = st.session_state.get("form_choice") or (url_form if url_form in ui.FORMS else "first")
-form = st.segmented_control("Form", list(ui.FORMS), format_func=lambda k: ui.FORMS[k]["name"],
+if st.session_state.form_pick not in allowed:
+    st.session_state.form_pick = "detailed" if st.session_state.form_pick == "guided" else "first"
+form = st.segmented_control("Form", allowed, format_func=lambda k: ui.FORMS[k]["name"],
                             key="form_pick", required=True, label_visibility="collapsed")
 st.session_state.form_choice = form
 if st.query_params.get("form") != form:
@@ -37,6 +41,10 @@ ui.page_header(
     f"Fill in · {ui.FORM_SIZE[form]}", ui.FORMS[form]["name"], ui.FORMS[form]["short"],
     f'<div class="pg-stat wide"><b>{done} of {len(qs)}</b><div class="pg-bar"><i style="width:{pct}%"></i></div>'
     f'<span>answered · {pct}% · saved automatically</span></div>')
+
+if form == "detailed" and (ui.assist() or {}).get("status") not in ("interested", "accepted"):
+    st.page_link("app_pages/guided.py", label=f"Prefer to do this with an expert? See the {ui.FORMS['guided']['name']}",
+                 icon=":material/support_agent:")
 
 flash = st.session_state.pop(f"flash_{form}", None)
 if flash:
@@ -88,7 +96,7 @@ if form == "first":
             submit()
     st.stop()
 
-# ---------- Quick / Detailed: one section at a time ----------
+# ---------- Quick / Detailed / Expert-Guided: one section at a time ----------
 modules = [m for m in MODULES if any(q["module"] == m["id"] for q in qs)]
 sections = ["profile"] + [m["id"] for m in modules]
 sec_key = f"section_{form}"
@@ -129,7 +137,7 @@ st.space("small")
 nav, body = st.columns([1, 2.9], gap="large")
 with nav:
     with st.container(border=True, key="card_nav", gap=None):
-        st.html('<div class="nav-title">SECTIONS</div>')
+        st.html('<div class="nav-title">DIMENSIONS</div>')
         # One button per section, not a radio: the labels carry live answer counts, and a radio loses
         # its selection when an option's label changes (it then fell back to Organisation details).
         # The open section lives in plain session state, so answering can never move it.
@@ -183,7 +191,7 @@ with body:
     idx = sections.index(section)
     a, n = counts[section]
     ui.section_title(ui.MODULE_ICON[section], ui.MODULE_NAME[section], f"{a} of {n} answered",
-                     f"Section {idx + 1} of {len(sections)}")
+                     f"Dimension {idx} of {len(sections) - 1}")
     for q in [q for q in qs if q["module"] == section]:
         ui.question_card(form, q, result["results"][q["id"]], 0, todo and q["id"] in missing)
     if focus:
