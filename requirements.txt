@@ -1,7 +1,9 @@
-streamlit>=1.57
-pymysql>=1.1
-python-dotenv>=1.0
-pandas>=2.0
-altair>=5.0
-fpdf2>=2.7
-plotly>=5.24
+# Versions the app was tested with (Python 3.11 or newer). Change them only after running the tests.
+streamlit==1.67.0
+# [rsa] adds the cryptography package MySQL 8's default sign-in method needs on non-TLS connections
+pymysql[rsa]==1.2.4
+python-dotenv==1.2.4
+pandas==3.1.0
+altair==6.3.0
+fpdf2==2.9.0
+plotly==7.2.0

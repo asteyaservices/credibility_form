@@ -80,6 +80,13 @@ def config_problem() -> str | None:
     return None
 
 
+def _ssl_options() -> dict | None:
+    """TLS to MySQL when the database is on another machine: set MYSQL_SSL_CA to the server's CA file
+    (the certificate is then checked). Not needed when MySQL runs on the same server (localhost)."""
+    ca = os.getenv("MYSQL_SSL_CA")
+    return {"ca": ca, "check_hostname": True} if ca else None
+
+
 def _connect():
     return pymysql.connect(
         host=os.getenv("MYSQL_HOST", "localhost"),
@@ -91,6 +98,7 @@ def _connect():
         cursorclass=pymysql.cursors.DictCursor,
         autocommit=True,
         connect_timeout=10,
+        ssl=_ssl_options(),
     )
 
 

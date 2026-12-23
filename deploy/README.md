@@ -1,0 +1,81 @@
+# Deploying on the company server
+
+The app runs as a systemd service on `127.0.0.1:8501`; nginx in front of it handles HTTPS, security headers
+and the public address. Nothing else should reach port 8501. Paths below assume `/opt/credibility`, a system
+user `asteya` and the host name `assessment.example.org`: replace them in both files.
+
+| File | Goes to |
+|---|---|
+| `nginx.conf` | `/etc/nginx/sites-available/credibility` (link it into `sites-enabled`) |
+| `credibility.service` | `/etc/systemd/system/credibility.service` |
+
+## Steps
+
+1. Code and packages (Python 3.11 or newer):
+   ```bash
+   sudo useradd --system --home /opt/credibility --shell /usr/sbin/nologin asteya
+   sudo git clone https://github.com/asteyaservices/credibility_form.git /opt/credibility
+   cd /opt/credibility
+   sudo python3 -m venv .venv && sudo .venv/bin/pip install -r requirements.txt
+   ```
+2. Database: `mysql -u root -p < schema.sql`, then a user for the app with rights on this database only:
+   ```sql
+   CREATE USER 'ngo_app'@'localhost' IDENTIFIED BY '<long random password>';
+   GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES ON ngo_web_form.* TO 'ngo_app'@'localhost';
+   ```
+   (`CREATE` and `ALTER` are needed because the app adds missing tables and columns when it starts.)
+   If MySQL is on another machine, turn on TLS there and set `MYSQL_SSL_CA` in `.env` to its CA certificate.
+3. Settings: copy `.env.example` to `.env`, fill it in, and lock it down:
+   ```bash
+   sudo mkdir -p /opt/credibility/uploads
+   sudo chown -R asteya:asteya /opt/credibility
+   sudo chmod 600 /opt/credibility/.env
+   sudo chmod 750 /opt/credibility/uploads
+   ```
+   `UPLOAD_DIR` may point elsewhere; then change `ReadWritePaths` in the service file to match.
+4. Service: copy `credibility.service`, set `STREAMLIT_SERVER_ALLOWED_HOSTS` to the real host name, then
+   `sudo systemctl daemon-reload && sudo systemctl enable --now credibility`.
+5. HTTPS: get a certificate (for example `sudo certbot certonly --nginx -d assessment.example.org`), copy
+   `nginx.conf`, set the host name and certificate paths, then `sudo nginx -t && sudo systemctl reload nginx`.
+   Needs nginx 1.19.4 or newer.
+6. Firewall: open 80 and 443 only. 8501 and 3306 stay closed to the outside.
+7. First admin: register in the app, then in MySQL
+   `UPDATE users SET role = 'admin' WHERE email = 'you@example.org';`
+
+## Why these settings
+
+- `TRUST_PROXY=1`: the app reads the visitor's address from the `X-Real-IP` header nginx sets, for the
+  sign-in and registration limits. Never set it when the app is reachable without nginx: anyone could then
+  fake the header.
+- `STREAMLIT_SERVER_ALLOWED_HOSTS`: the app's live connection refuses any other host name (protects against
+  DNS rebinding). Tested: with it set, a connection for another host gets HTTP 403.
+- nginx adds the Content-Security-Policy (tested page by page), HSTS, clickjacking protection
+  (`frame-ancestors 'none'`, `X-Frame-Options`), `nosniff`, a referrer policy and `noindex`; hides server
+  version banners; blocks Streamlit's `/_stcore/metrics` and `/_stcore/agent/`; allows only GET (and PUT and
+  DELETE for uploads); and drops requests for unknown host names.
+- The service runs as an unprivileged user that can write only to the uploads folder, with `UMask=0027` so
+  uploaded files are not readable by other users.
+
+## After going live, check
+
+```bash
+curl -sI https://assessment.example.org/ | grep -iE 'content-security|strict-transport|x-frame|server'
+curl -s -o /dev/null -w '%{http_code}\n' https://assessment.example.org/_stcore/metrics      # 404
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://assessment.example.org/                # 403
+curl -sk -o /dev/null -w '%{http_code}\n' -H 'Host: other.example' https://<server IP>/          # 000 (dropped)
+```
+
+Also run an external TLS check (for example SSL Labs) and confirm DNS has no stale records pointing to
+retired servers.
+
+## Running it
+
+- Logs: `journalctl -u credibility -f`. Errors visitors do not see (they get a plain "not available right
+  now" message) are written here.
+- Update: `cd /opt/credibility && sudo -u asteya git pull && sudo .venv/bin/pip install -r requirements.txt &&
+  sudo systemctl restart credibility`. Back up first.
+- Backups, daily, kept off the server: the database
+  (`mysqldump --single-transaction -u <user> -p ngo_web_form > backup.sql`) and the uploads folder, together,
+  so files and their database rows match. Test a restore now and then.
+- Sign-in and registration limits are kept in memory: a restart clears them. Run one app process; with
+  several, each would keep its own counts.

@@ -12,10 +12,15 @@ from __future__ import annotations
 import base64
 from datetime import date
 from functools import cache
+from html import escape
 
 import streamlit as st
 
-from ui import ASSETS, FORM_SIZE, FORMS, MISSION, OWNER
+from ui import ASSETS, FORM_SIZE, FORMS
+from ui import MISSION as _MISSION
+from ui import OWNER as _OWNER
+
+OWNER, MISSION = escape(_OWNER), escape(_MISSION)  # set from .env: escaped before going into HTML
 
 # Short tile texts for the hero (the long descriptions live in ui.FORMS)
 TILES = [

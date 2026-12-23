@@ -73,12 +73,14 @@ def test_call_slot_rules():
 
 
 def test_upload_rules_and_files_on_disk():
-    assert guided.check_upload("deed.pdf", 1000) is None
-    assert guided.check_upload("deed.PDF", 1000) is None
-    assert "only" in guided.check_upload("run.exe", 1000)
-    assert "only" in guided.check_upload("noext", 1000)
-    assert "10 MB" in guided.check_upload("big.pdf", guided.MAX_BYTES + 1)
-    assert "empty" in guided.check_upload("e.pdf", 0)
+    pdf = b"%PDF-1.7 demo"
+    assert guided.check_upload("deed.pdf", pdf) is None
+    assert guided.check_upload("deed.PDF", pdf) is None
+    assert "only" in guided.check_upload("run.exe", b"MZ")
+    assert "only" in guided.check_upload("noext", pdf)
+    assert "only" in guided.check_upload("old.doc", b"\xd0\xcf\x11\xe0")  # legacy Office (macros)
+    assert "10 MB" in guided.check_upload("big.pdf", b"%PDF-" + b"0" * guided.MAX_BYTES)
+    assert "empty" in guided.check_upload("e.pdf", b"")
     stored = guided.save_file(b"hello")
     assert len(stored) == 64 and guided.read_file(stored) == b"hello"
     assert (guided.upload_dir() / stored).exists()
@@ -274,3 +276,40 @@ def test_cc_header_is_set(monkeypatch):
     assert sent[0]["Cc"] == "team@asteyaservices.com"
     mailer.send("asha@ngo.org", "Hi", "t", wait=True)
     assert sent[1]["Cc"] is None
+
+
+def _office(ext: str, macro: bool = False) -> bytes:
+    import io
+    import zipfile
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("[Content_Types].xml", "<Types/>")
+        z.writestr({"docx": "word/document.xml", "xlsx": "xl/workbook.xml", "pptx": "ppt/presentation.xml"}[ext], "<x/>")
+        if macro:
+            z.writestr({"docx": "word/", "xlsx": "xl/", "pptx": "ppt/"}[ext] + "vbaProject.bin", b"\0")
+    return buf.getvalue()
+
+
+def test_upload_content_must_match_its_type_and_have_no_macros():
+    assert guided.check_upload("photo.png", b"\x89PNG\r\n\x1a\n....") is None
+    assert guided.check_upload("photo.jpg", b"\xff\xd8\xff\xe0....") is None
+    for ext in ("docx", "xlsx", "pptx"):
+        assert guided.check_upload(f"a.{ext}", _office(ext)) is None
+        assert "macros" in guided.check_upload(f"a.{ext}", _office(ext, macro=True))
+    assert "not a real" in guided.check_upload("a.docx", _office("xlsx"))  # wrong kind of Office file
+    assert "not a real" in guided.check_upload("invoice.pdf", b"MZ\x90\x00 windows program")  # renamed .exe
+    assert "not a real" in guided.check_upload("x.png", b"<svg onload=alert(1)>")
+    assert "not a real" in guided.check_upload("x.docx", b"PK\x03\x04 broken zip")
+
+
+def test_file_names_are_cleaned_and_quota_enforced():
+    assert guided.safe_name("..\\..\\windows\\evil.pdf") == "evil.pdf"
+    assert guided.safe_name("../etc/passwd") == "passwd"
+    assert guided.safe_name('a"b<c>\r\nd.pdf') == "abcd.pdf"
+    assert guided.safe_name("") == "document"
+    long = guided.safe_name("x" * 300 + ".pdf")
+    assert len(long) == 120 and long.endswith(".pdf")
+    full = [{"size": guided.MAX_TOTAL_BYTES - 5}]
+    assert "500 MB" in guided.quota_problem(full, [10])
+    assert guided.quota_problem(full, [5]) is None
+    assert str(guided.MAX_FILES) in guided.quota_problem([{"size": 1}] * guided.MAX_FILES, [1])

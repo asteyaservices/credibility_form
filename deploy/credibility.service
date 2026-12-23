@@ -1,0 +1,38 @@
+# systemd service for the Streamlit app.
+# Copy to /etc/systemd/system/credibility.service, adjust the paths, user and host name, then:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now credibility
+# Logs (including the errors visitors never see):  journalctl -u credibility -f
+
+[Unit]
+Description=NGO Credibility Assessment (Streamlit)
+After=network-online.target mysql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=asteya
+Group=asteya
+WorkingDirectory=/opt/credibility
+# The app reads its own settings from /opt/credibility/.env (chmod 600, owned by asteya).
+Environment=TRUST_PROXY=1
+Environment=STREAMLIT_SERVER_ALLOWED_HOSTS=assessment.example.org
+ExecStart=/opt/credibility/.venv/bin/streamlit run app.py --server.address 127.0.0.1 --server.port 8501
+Restart=on-failure
+RestartSec=5
+# New files (uploads, logs) are not readable by other users.
+UMask=0027
+
+# Hardening: the app needs to write only to its uploads folder.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/credibility/uploads
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

@@ -34,4 +34,41 @@ def temp_password(length: int = 12) -> str:
 
 
 def valid_email(email: str) -> bool:
-    return bool(re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email))
+    """A plain address: no spaces or line breaks (so it is safe in an email header), at most 190 characters."""
+    return len(email) <= 190 and bool(re.fullmatch(r"[^\s@<>,;\"]+@[^\s@<>,;\"]+\.[^\s@<>,;\"]+", email))
+
+
+MIN_PASSWORD, MAX_PASSWORD = 8, 128
+# Passwords people pick most often (with an 8-character minimum). Checked case-insensitively.
+_COMMON = {"password", "password1", "password123", "12345678", "123456789", "1234567890", "qwerty123",
+           "qwertyuiop", "11111111", "00000000", "abcd1234", "iloveyou", "welcome1", "welcome123", "admin123",
+           "letmein1", "sunshine", "princess", "football", "baseball", "india123", "india@123", "password@123",
+           "passw0rd", "p@ssw0rd", "p@ssword", "asdfghjkl", "1q2w3e4r", "zaq12wsx", "abc12345", "test1234",
+           "changeme", "default1", "asteya123", "ngo12345"}
+
+
+def password_problem(password: str, email: str = "", org: str = "") -> str | None:
+    """None if the password is acceptable, else what to change (shown to the user)."""
+    if len(password) < MIN_PASSWORD:
+        return f"Use at least {MIN_PASSWORD} characters."
+    if len(password) > MAX_PASSWORD:
+        return f"Use at most {MAX_PASSWORD} characters."
+    low = password.lower()
+    if low in _COMMON or len(set(low)) <= 2:
+        return "This password is too easy to guess. Choose another."
+    local = email.lower().split("@")[0]
+    if (len(local) >= 4 and local in low) or (org and org.lower().replace(" ", "") == low.replace(" ", "")):
+        return "Do not use your email ID or organisation name in the password."
+    return None
+
+
+# Compared against when the email ID is not registered, so a wrong email takes as long as a wrong password
+# (the time taken does not reveal which email IDs have accounts).
+_DUMMY_HASH = hash_password(secrets.token_hex(16))
+
+
+def verify_or_dummy(password: str, stored: str | None) -> bool:
+    if not stored:
+        verify_password(password, _DUMMY_HASH)
+        return False
+    return verify_password(password, stored)

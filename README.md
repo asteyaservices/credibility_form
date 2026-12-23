@@ -7,7 +7,7 @@ export CSV. Questions, scoring rules and wording follow "Credibility Assessment 
 
 ## Set up
 
-1. Install packages: `pip install -r requirements.txt`
+1. Install packages (Python 3.11 or newer): `pip install -r requirements.txt` (exact tested versions)
 2. Create the database and tables: `mysql -u root -p < schema.sql`
 3. Copy `.env.example` to `.env` and fill in the MySQL user and password.
    `MYSQL_DATABASE` must match the name in `schema.sql` (`ngo_web_form`).
@@ -15,6 +15,10 @@ export CSV. Questions, scoring rules and wording follow "Credibility Assessment 
    `CONTACT_EMAIL` and `ASSESSMENT_OWNER` (shown on the pages; defaults contact@asteyaservices.com and
    Asteya Services Pvt Ltd).
 4. Run: `streamlit run app.py` and open http://localhost:8501
+
+On the company server, run it behind nginx with HTTPS: see [deploy/README.md](deploy/README.md). If the app shows
+"The assessment is not available right now", the reason is in the server log (`journalctl -u credibility` on the
+server, or Manage app -> Logs on Streamlit Community Cloud); visitors never see error details.
 
 ## Admins
 
@@ -62,7 +66,7 @@ A paid service: an Asteya expert works through the Detailed diagnostic with the 
 1. The NGO submits interest (Home, its Score dashboard, or the Detailed diagnostic page), by email or with a
    one-hour call slot (Monday to Friday, tomorrow up to 60 days ahead; a slot another NGO holds is shown as taken).
 2. An admin accepts it. The NGO then sees a fourth form, Expert-Guided Assessment: the Detailed questions with
-   key details checked, plus an upload per parameter (PDF, images, Word, Excel, PowerPoint; up to 10 MB each).
+   key details checked, plus an upload per parameter (PDF, JPG, PNG, Word, Excel, PowerPoint without macros; up to 10 MB each).
 3. Admins add reports; the NGO downloads them from its Expert-Guided page. Closing the request stops edits and
    uploads; reports and results stay.
 
@@ -101,6 +105,9 @@ and its name (`documents`). Back this folder up with the database. It is not in 
 | `auth.py` | Password hashing (scrypt) |
 | `ui.py` | Shared question card and autosave |
 | `schema.sql` | Database and tables |
+| `ratelimit.py` | Sign-in and registration attempt limits (in memory). No Streamlit |
+| `deploy/` | nginx and systemd files for the company server, and how to deploy |
+| `docs/Security_Test_Report.pdf` | OWASP WSTG test report: what was tested, findings, fixes, what to check on the server |
 
 ## Tables
 
@@ -131,8 +138,26 @@ type filters, first 10 then all, details, update this answer), all answers, Upda
 more than one form submitted, Download combined PDF. Scores on this page are rounded half up for display; the
 stored score (shown on Home) is rounded down, so the two can differ by 0.1.
 
+## Security
+
+Tested against the OWASP Web Security Testing Guide; the report is `docs/Security_Test_Report.pdf`.
+
+- **Passwords**: scrypt hashes. 8 to 128 characters; common passwords, one or two repeated characters, the
+  email ID or the organisation name are refused.
+- **Attempt limits** (`ratelimit.py`): 5 wrong passwords for one email ID in 15 minutes, or 20 failed sign-ins
+  from one address, then a wait; 5 new accounts per address per hour. A wrong email ID and a wrong password get
+  the same message and take the same time. Behind nginx set `TRUST_PROXY=1` so the real address is used.
+- **Uploads**: PDF, JPG, PNG, DOCX, XLSX, PPTX only, up to 10 MB each, 300 files and 500 MB per NGO. The content
+  must match the type (Office files with macros are refused); names are cleaned; files get random names on disk.
+- **Exports**: CSV cells that a spreadsheet would run as a formula start with an apostrophe.
+- **Errors**: visitors see a plain message; details go to the server log only (`showErrorDetails = "none"`).
+- **Browser**: nginx (`deploy/nginx.conf`) adds a tested Content-Security-Policy, HSTS and clickjacking
+  protection. The sign-in cookie is set by the page, so it cannot be HttpOnly; escaping, the CSP, `SameSite=Lax`
+  and `Secure` protect it, and signing out or a password change ends it on the server.
+
 ## Known limits of this quick version
 
 - No password reset by email; an admin gives a temporary password.
-- No login attempt limits.
+- Attempt limits are kept in memory: a restart clears them, and they assume one app process.
+- Sessions last 30 days with no idle timeout; people on shared computers should sign out.
 - Legal references in `questions.py` need a CA review before going live.

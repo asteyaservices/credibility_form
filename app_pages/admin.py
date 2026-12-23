@@ -29,7 +29,7 @@ REQUEST_STATUS = {"interested": "Interest sent", "accepted": "Accepted", "closed
 
 
 def csv(df: pd.DataFrame) -> bytes:
-    return df.to_csv(index=False).encode("utf-8-sig")  # BOM so Excel opens Indian-language text correctly
+    return ui.csv_bytes(df)
 
 
 def open_dashboard(uid: int) -> None:
@@ -107,13 +107,17 @@ def add_report(uid: int, key: str) -> None:
     if not f or not title:
         st.session_state.adm_g_msg = (uid, "error:Choose a title and a file first.")
         return
-    data = f.getvalue()
-    problem = guided.check_upload(f.name, len(data))
+    data, name = f.getvalue(), guided.safe_name(f.name)
+    problem = guided.check_upload(name, data)
     if problem:
         st.session_state.adm_g_msg = (uid, f"error:{problem}")
         return
     stored = guided.save_file(data)
-    db.document_add(uid, "report", title, f.name, len(data), stored, me["id"])
+    try:
+        db.document_add(uid, "report", title, name, len(data), stored, me["id"])
+    except Exception:  # noqa: BLE001 - never leave a file on disk without its row
+        guided.delete_file(stored)
+        raise
     st.session_state[f"adm_rep_n_{uid}"] = st.session_state.get(f"adm_rep_n_{uid}", 0) + 1  # empty uploader
     st.session_state.adm_g_msg = (uid, f"{title} added. The NGO sees it on its Expert-Guided page.")
 

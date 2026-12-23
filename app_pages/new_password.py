@@ -15,14 +15,17 @@ _, mid, _ = st.columns([1, 2, 1])
 with mid:
     with st.container(key="card_form_new_password"), st.form("new_password_form", border=False):
         ui.section_title(":material/lock_reset:", "New password")
-        new = st.text_input("New password", type="password", autocomplete="new-password", placeholder="At least 8 characters")
-        again = st.text_input("Type it again", type="password", autocomplete="new-password")
+        new = st.text_input("New password", type="password", autocomplete="new-password",
+                            placeholder="At least 8 characters", max_chars=auth.MAX_PASSWORD)
+        again = st.text_input("Type it again", type="password", autocomplete="new-password",
+                              max_chars=auth.MAX_PASSWORD)
         saved = st.form_submit_button("Save and continue", type="primary", icon=":material/arrow_forward:",
                                       icon_position="right", width="stretch")
     if saved:
         row = db.get_user(user["id"])
-        if len(new) < 8:
-            st.error("Use at least 8 characters.", icon=":material/error:")
+        problem = auth.password_problem(new, user["email"], user["org_name"])
+        if problem:
+            st.error(problem, icon=":material/error:")
         elif new != again:
             st.error("The two passwords are not the same.", icon=":material/error:")
         elif row and auth.verify_password(new, row["password_hash"]):

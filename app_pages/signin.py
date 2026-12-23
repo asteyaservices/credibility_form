@@ -3,6 +3,7 @@ import streamlit as st
 import auth
 import auth_ui
 import db
+import ratelimit as RL
 import ui
 
 
@@ -15,9 +16,16 @@ def sign_in() -> None:
         errors["si_email"] = "Enter your email ID."
     if not password:
         errors["si_password"] = "Enter your password."
-    if not errors:
+    ip = ui.client_ip()
+    wait = max(RL.blocked_for("signin_email", email, RL.SIGNIN_PER_EMAIL),
+               RL.blocked_for("signin_ip", ip, RL.SIGNIN_PER_IP)) if email else 0
+    if not errors and wait:
+        # Too many wrong passwords: stop guessing, whatever the password now is
+        errors["si_password"] = f"Too many attempts. Please wait {RL.wait_text(wait)} and try again."
+    elif not errors:
         row = db.get_user_by_email(email)
-        if row and auth.verify_password(password, row["password_hash"]):
+        if auth.verify_or_dummy(password, row["password_hash"] if row else None):
+            RL.clear("signin_email", email)
             if not row.get("active", 1):
                 errors["si_password"] = f"This account is turned off. Write to {ui.CONTACT}."
             else:
@@ -27,6 +35,8 @@ def sign_in() -> None:
                 except Exception:  # noqa: BLE001 - the last sign-in time is only shown to admins
                     pass
         else:
+            RL.hit("signin_email", email)
+            RL.hit("signin_ip", ip)
             # Same message either way, so the page does not reveal which email IDs are registered
             errors["si_email"] = ""
             errors["si_password"] = "The email ID or password is not correct."
@@ -52,7 +62,7 @@ with form_col, st.container(key="auth_card", gap="medium"):
         st.text_input("Email ID", autocomplete="email", placeholder="name@organisation.org",
                       icon=":material/mail:", key="si_email")
         auth_ui.field_error(errors.get("si_email"))
-        st.text_input("Password", type="password", autocomplete="current-password",
+        st.text_input("Password", type="password", autocomplete="current-password", max_chars=auth.MAX_PASSWORD,
                       placeholder="Your password", icon=":material/lock:", key="si_password")
         auth_ui.field_error(errors.get("si_password"))
         st.form_submit_button("Sign in", type="primary", width="stretch", on_click=sign_in,

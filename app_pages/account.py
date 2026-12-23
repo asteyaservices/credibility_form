@@ -5,6 +5,7 @@ import streamlit as st
 import auth
 import db
 import privacy
+import ratelimit as RL
 import ui
 
 user = ui.user()
@@ -33,15 +34,21 @@ with left, st.container(border=True, key="card_account", height="stretch"):
 with right:
     with st.container(key="card_form_password"), st.form("password_form", clear_on_submit=True, border=False):
         ui.section_title(":material/lock_reset:", "Change password")
-        current = st.text_input("Current password", type="password", autocomplete="current-password")
-        new = st.text_input("New password (at least 8 characters)", type="password", autocomplete="new-password")
+        current = st.text_input("Current password", type="password", autocomplete="current-password",
+                                max_chars=auth.MAX_PASSWORD)
+        new = st.text_input("New password (at least 8 characters)", type="password", autocomplete="new-password",
+                            max_chars=auth.MAX_PASSWORD)
         changed = st.form_submit_button("Change password", type="primary", icon=":material/check:")
     if changed:
         row = db.get_user(user["id"])
-        if not row or not auth.verify_password(current, row["password_hash"]):
+        wait = RL.blocked_for("signin_email", user["email"], RL.SIGNIN_PER_EMAIL)
+        if wait:
+            st.error(f"Too many attempts. Please wait {RL.wait_text(wait)} and try again.", icon=":material/error:")
+        elif not row or not auth.verify_password(current, row["password_hash"]):
+            RL.hit("signin_email", user["email"])
             st.error("The current password is not correct.", icon=":material/error:")
-        elif len(new) < 8:
-            st.error("Use at least 8 characters for the new password.", icon=":material/error:")
+        elif auth.password_problem(new, user["email"], user["org_name"]):
+            st.error(auth.password_problem(new, user["email"], user["org_name"]), icon=":material/error:")
         else:
             db.update_password(user["id"], auth.hash_password(new))
             db.delete_other_sessions(user["id"], st.session_state.get("_session_token"))

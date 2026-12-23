@@ -173,7 +173,7 @@ with body:
                         values[k] = st.selectbox(label, opts, index=opts.index(cur) if cur in opts else None,
                                                  placeholder="Choose")
                     else:
-                        values[k] = st.number_input(label, min_value=0, step=1,
+                        values[k] = st.number_input(label, min_value=0, max_value=10_000_000, step=1,
                                                     value=None if cur in (None, "") else int(cur),
                                                     placeholder="Enter a whole number")
             saved = st.form_submit_button("Save and continue", type="primary", icon=":material/arrow_forward:",

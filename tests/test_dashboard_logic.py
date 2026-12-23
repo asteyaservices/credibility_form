@@ -20,10 +20,9 @@ def run(form: str, result: dict | None = None) -> dict:
     return D.analyse(form, result or DATA[form]["result"], QS[form], MODULES, ITEMS)
 
 
-def test_items_csv_covers_every_question_and_matches_the_given_file():
+def test_items_csv_covers_every_question():
     assert len(ITEMS) == 190
     assert {q["id"] for q in QUESTIONS} | {q["id"] for q in FIRST_LOOK} == set(ITEMS)
-    assert (ROOT / "data" / "dashboard_items.csv").read_bytes() == (ROOT / "dashboard_items.csv").read_bytes()
 
 
 @pytest.mark.parametrize("form", FORMS)

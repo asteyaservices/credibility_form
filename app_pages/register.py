@@ -6,6 +6,7 @@ import auth
 import auth_ui
 import db
 import privacy
+import ratelimit as RL
 import ui
 
 consent_text = privacy.account_consent(ui.OWNER)  # saved word for word with the consent record
@@ -30,14 +31,19 @@ def create_account() -> None:
         errors["reg_email"] = "Enter a full email ID, like name@organisation.org."
     if not phone:
         errors["reg_phone"] = "Enter your phone number."
-    elif len(re.sub(r"\D", "", phone)) < 10:
-        errors["reg_phone"] = "Enter at least 10 digits."
+    elif not re.fullmatch(r"[0-9+\-() ]{10,30}", phone) or len(re.sub(r"\D", "", phone)) < 10:
+        errors["reg_phone"] = "Enter at least 10 digits (you may use +, -, spaces and brackets)."
     if not org:
         errors["reg_org"] = "Enter the registered full name of the organisation."
-    if len(password) < 8:
-        errors["reg_password"] = "Use at least 8 characters."
+    problem = auth.password_problem(password, email, org)
+    if problem:
+        errors["reg_password"] = problem
     if not st.session_state.get("reg_consent"):
         errors["reg_consent"] = "Please tick this box to create your account."
+    ip = ui.client_ip()
+    wait = RL.blocked_for("register_ip", ip, RL.REGISTER_PER_IP)
+    if not errors and wait:
+        errors["reg_email"] = f"Too many new accounts from this network. Please try again in {RL.wait_text(wait)}."
     if not errors:
         try:
             uid = db.create_user(name, email, phone, org, auth.hash_password(password),
@@ -45,6 +51,7 @@ def create_account() -> None:
         except db.EmailTaken:
             errors["reg_email"] = "This email ID is already registered. Use Sign in instead."
         else:
+            RL.hit("register_ip", ip)
             ui.sign_in_as({"id": uid, "name": name, "email": email, "phone": phone,
                            "org_name": org, "role": "ngo"})
     st.session_state.reg_errors = errors
@@ -84,6 +91,7 @@ with form_col, st.container(key="auth_card", gap="medium"):
                           key="reg_org")
             auth_ui.field_error(errors.get("reg_org"))
         st.text_input("Choose a password (at least 8 characters)", type="password", autocomplete="new-password",
+                      max_chars=auth.MAX_PASSWORD,
                       placeholder="At least 8 characters", icon=":material/lock:", key="reg_password")
         auth_ui.field_error(errors.get("reg_password"))
         with st.expander("Privacy notice: what we collect, why, and your rights", icon=":material/policy:"):

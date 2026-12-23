@@ -7,8 +7,11 @@ random name; MySQL keeps only who owns each file and what it is called (table do
 
 from __future__ import annotations
 
+import io
 import os
+import re
 import secrets
+import zipfile
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -28,8 +31,12 @@ SLOTS = ["10:00 am to 11:00 am", "11:00 am to 12:00 pm", "12:00 pm to 1:00 pm", 
          "3:00 pm to 4:00 pm", "4:00 pm to 5:00 pm"]
 OPEN = ("interested", "accepted")  # a request in either state is "open": one at a time per NGO
 
-UPLOAD_TYPES = ["pdf", "jpg", "jpeg", "png", "doc", "docx", "xls", "xlsx", "pptx"]
+# Modern formats only: the old .doc/.xls formats can carry macros, and so can .docm/.xlsm (never accepted)
+UPLOAD_TYPES = ["pdf", "jpg", "jpeg", "png", "docx", "xlsx", "pptx"]
 MAX_BYTES = 10 * 1024 * 1024  # 10 MB a file
+MAX_FILES = 300                     # per organisation
+MAX_TOTAL_BYTES = 500 * 1024 * 1024  # 500 MB per organisation
+_OFFICE_DIR = {"docx": "word/", "xlsx": "xl/", "pptx": "ppt/"}
 REPORT_TITLES = ["Gap analysis", "One-year plan", "Progress report", "Other report"]
 
 
@@ -62,7 +69,7 @@ def size_text(n: int) -> str:
 
 def upload_dir() -> Path:
     path = Path(os.getenv("UPLOAD_DIR") or Path(__file__).resolve().parent / "uploads")
-    path.mkdir(parents=True, exist_ok=True)
+    path.mkdir(mode=0o750, parents=True, exist_ok=True)
     return path
 
 
@@ -72,22 +79,70 @@ def _path(stored_name: str) -> Path:
     return upload_dir() / stored_name
 
 
-def check_upload(name: str, size: int) -> str | None:
+def safe_name(name: str) -> str:
+    """The file name as shown and offered for download: no folders, control characters or quotes, at most
+    120 characters (the extension is kept)."""
+    base = re.split(r"[\\/]", name or "")[-1]
+    base = re.sub(r"[\x00-\x1f\x7f\"<>|:*?]", "", base).strip(" .") or "document"
+    if len(base) > 120:
+        stem, dot, ext = base.rpartition(".")
+        base = (stem[: 119 - len(ext)] + "." + ext) if dot and len(ext) <= 5 else base[:120]
+    return base
+
+
+def _looks_like(ext: str, data: bytes) -> bool:
+    """Does the content match the extension? (The browser's word for the file type cannot be trusted.)"""
+    if ext == "pdf":
+        return data[:1024].lstrip().startswith(b"%PDF-")
+    if ext == "png":
+        return data.startswith(b"\x89PNG\r\n\x1a\n")
+    if ext in ("jpg", "jpeg"):
+        return data.startswith(b"\xff\xd8\xff")
+    if ext in _OFFICE_DIR:
+        if not data.startswith(b"PK\x03\x04"):
+            return False
+        try:
+            names = zipfile.ZipFile(io.BytesIO(data)).namelist()
+        except (zipfile.BadZipFile, ValueError):
+            return False
+        lower = [n.lower() for n in names]
+        return ("[content_types].xml" in lower and any(n.startswith(_OFFICE_DIR[ext]) for n in lower)
+                and not any(n.endswith("vbaproject.bin") for n in lower))  # no macros
+    return False
+
+
+def check_upload(name: str, data: bytes) -> str | None:
     """None when the file can be kept, else the reason."""
     ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
     if ext not in UPLOAD_TYPES:
-        return "PDF, JPG, PNG, Word, Excel or PowerPoint files only."
-    if size > MAX_BYTES:
+        return "PDF, JPG, PNG, Word (.docx), Excel (.xlsx) or PowerPoint (.pptx) files only."
+    if len(data) > MAX_BYTES:
         return "Each file can be up to 10 MB."
-    if size == 0:
+    if not data:
         return "This file is empty."
+    if not _looks_like(ext, data):
+        return f"This file is not a real .{ext} file (or it contains macros), so it was not kept."
+    return None
+
+
+def quota_problem(existing: list[dict], new_sizes: list[int]) -> str | None:
+    """None if these new files fit within the organisation's limits."""
+    if len(existing) + len(new_sizes) > MAX_FILES:
+        return f"You can keep up to {MAX_FILES} documents. Remove some first."
+    if sum(d["size"] for d in existing) + sum(new_sizes) > MAX_TOTAL_BYTES:
+        return "Your documents together can be up to 500 MB. Remove some first."
     return None
 
 
 def save_file(data: bytes) -> str:
     """Write the bytes under a new random name and return that name."""
     stored = secrets.token_hex(32)
-    _path(stored).write_bytes(data)
+    path = _path(stored)
+    path.write_bytes(data)
+    try:
+        os.chmod(path, 0o640)  # owner read/write, group read, nobody else (no effect on Windows)
+    except OSError:
+        pass
     return stored
 
 

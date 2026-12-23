@@ -6,6 +6,20 @@ magicEnabled = false  # no page relies on "magic"; skipping it makes every page 
 
 [client]
 toolbarMode = "minimal"  # no ⋮ menu (print, record screen, deploy...) for NGO users; ui.py also hides it
+showErrorDetails = "none"  # visitors never see stack traces or error text; the server log has them
+
+[server]
+headless = true                 # never try to open a browser on the server
+fileWatcherType = "none"        # production: do not watch or reload source files
+enableXsrfProtection = true     # uploads and other HTTP calls need the session's XSRF token
+enableCORS = true               # refuse requests from other websites
+enableAgentApi = false          # no non-browser API (experimental Streamlit feature)
+enableStaticServing = false     # nothing is served from a static folder
+maxUploadSize = 10              # MB; matches guided.MAX_BYTES
+# allowedHosts: set on the server with the env var STREAMLIT_SERVER_ALLOWED_HOSTS (see deploy/README.md)
+
+[browser]
+gatherUsageStats = false        # send no usage statistics to Streamlit / Snowflake
 
 [theme]
 base = "light"

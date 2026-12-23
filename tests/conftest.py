@@ -40,6 +40,15 @@ def with_priorities(questions: list[dict], prio: dict[str, str]) -> list[dict]:
     return [{**q, "priority": prio[q["id"]]} if q["id"] in prio else q for q in questions]
 
 
+@pytest.fixture(autouse=True)
+def fresh_limits():
+    """Sign-in and registration limits live in memory for the whole run: start every test with none."""
+    import ratelimit
+    ratelimit.reset()
+    yield
+    ratelimit.reset()
+
+
 @pytest.fixture
 def no_bank(monkeypatch, tmp_path):
     """Make sure a question_bank.json in the folder does not change what a test expects."""

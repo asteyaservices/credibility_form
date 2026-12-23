@@ -281,6 +281,41 @@ COOKIE = "asteya_session"
 USER_KEYS = ("id", "name", "email", "phone", "org_name", "role")
 
 
+def csv_safe(value):
+    """Text that Excel or Sheets would run as a formula (=, +, -, @, tab, carriage return at the start)
+    gets a leading apostrophe, so an organisation name like =HYPERLINK(...) stays plain text in exports."""
+    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + value
+    return value
+
+
+def csv_bytes(df) -> bytes:
+    """A table as CSV for download, safe to open in Excel (formula injection), with a BOM so Excel reads
+    Indian-language text correctly."""
+    import pandas as pd
+
+    safe = df.copy()
+    for col in safe.columns:
+        if not (pd.api.types.is_numeric_dtype(safe[col]) or pd.api.types.is_datetime64_any_dtype(safe[col])):
+            safe[col] = safe[col].astype(object).map(csv_safe)
+    return safe.to_csv(index=False).encode("utf-8-sig")
+
+
+def client_ip() -> str | None:
+    """The visitor's IP address, for attempt limits. Behind the nginx proxy (deploy/), set TRUST_PROXY=1 so
+    the X-Real-IP header the proxy writes is used; otherwise every visitor would look like 127.0.0.1.
+    Returns None when no real address is known (loopback without TRUST_PROXY): then only per-account
+    limits apply, never one limit shared by everyone."""
+    try:
+        if os.getenv("TRUST_PROXY") == "1":
+            ip = (st.context.headers.get("X-Real-IP") or "").strip()
+        else:
+            ip = st.context.ip_address or ""
+    except Exception:  # noqa: BLE001 - no request context (tests)
+        return None
+    return None if ip in ("", "127.0.0.1", "::1", "localhost") else ip
+
+
 def session_user_from(row: dict) -> dict:
     return {k: row[k] for k in USER_KEYS} | {"must_change_password": bool(row.get("must_change_password"))}
 
@@ -582,10 +617,10 @@ def _field(form: str, q: dict, f: dict, raw: str) -> None:
     elif t in scoring.NUM_TYPES:
         n = scoring._num(raw) if raw else None
         if f.get("int"):
-            st.number_input(label, min_value=0, step=1, value=None if n is None else int(n),
+            st.number_input(label, min_value=0, max_value=10**15, step=1, value=None if n is None else int(n),
                             placeholder="Enter a whole number", key=key, on_change=_on_field, args=args)
         else:
-            st.number_input(label, min_value=0.0, max_value=100.0 if t == "p" else None, step=1.0,
+            st.number_input(label, min_value=0.0, max_value=100.0 if t == "p" else 1e15, step=1.0,
                             value=n, format="%g", placeholder="Enter a number",
                             key=key, on_change=_on_field, args=args)
     else:
@@ -699,17 +734,22 @@ def _on_upload(qid: str, key: str) -> None:
     if (assist() or {}).get("status") != "accepted":  # closed meanwhile: no more uploads
         st.session_state[f"up_err_{qid}"] = "Uploads are closed. Your Expert-Guided request is no longer open."
         return
+    have = db.documents(uid, "upload")
+    room = guided.quota_problem(have, [f.size for f in files])
+    if room:
+        files, errors = [], [room]
     for f in files:
-        problem = guided.check_upload(f.name, f.size)
+        name, data = guided.safe_name(f.name), f.getvalue()
+        problem = guided.check_upload(name, data)
         if problem:
-            errors.append(f"{f.name}: {problem}")
+            errors.append(f"{name}: {problem}")
             continue
-        stored = guided.save_file(f.getvalue())
+        stored = guided.save_file(data)
         try:
-            db.document_add(uid, "upload", qid, f.name, f.size, stored, uid)
+            db.document_add(uid, "upload", qid, name, len(data), stored, uid)
         except Exception:  # noqa: BLE001 - do not leave an orphan file behind
             guided.delete_file(stored)
-            errors.append(f"{f.name}: the upload did not finish. Please try again.")
+            errors.append(f"{name}: the upload did not finish. Please try again.")
     st.session_state.pop("guided_docs", None)
     st.session_state[f"up_err_{qid}"] = " ".join(errors)
     st.session_state[f"up_n_{qid}"] = st.session_state.get(f"up_n_{qid}", 0) + 1  # a fresh, empty uploader

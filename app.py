@@ -1,5 +1,6 @@
 """NGO credibility assessment: entry point.  Run with:  streamlit run app.py"""
 
+import logging
 from pathlib import Path
 
 import streamlit as st
@@ -8,12 +9,15 @@ import db
 import ui
 
 ASSETS = Path(__file__).parent / "assets"
+log = logging.getLogger("app")
+UNAVAILABLE = "The assessment is not available right now. Please try again in a few minutes."
 st.set_page_config(page_title="Credibility Assessment | Asteya Services Pvt Ltd",
                    page_icon=str(ASSETS / "asteya_lotus.png"), layout="wide")
 
 problem = db.config_problem()
 if problem:
-    st.error(problem, title="Database is not set up yet")
+    log.error("Database is not set up: %s", problem)  # details for the server log only, never the visitor
+    st.error(UNAVAILABLE, title="Service unavailable")
     st.stop()
 
 
@@ -25,8 +29,9 @@ def prepare_database() -> bool:
 
 try:
     prepare_database()
-except Exception as e:  # noqa: BLE001 - show any connection problem to the person running the app
-    st.error(f"Could not connect to MySQL: {e}", title="Database connection failed")
+except Exception:  # noqa: BLE001 - the cause goes to the server log; visitors see a plain message
+    log.exception("Could not connect to MySQL")
+    st.error(UNAVAILABLE, title="Service unavailable")
     st.stop()
 
 st.session_state.setdefault("user", None)
@@ -88,8 +93,8 @@ elif user is not None:
     st.logo(ui.LOGO, size="large")
     save_error = db.take_write_error(user["id"])
     if save_error:
-        st.error(f"An answer could not be saved ({save_error}). Check your last change and try again.",
-                 icon=":material/error:")
+        log.error("Autosave failed for user %s: %s", user["id"], save_error)
+        st.error("An answer could not be saved. Check your last change and try again.", icon=":material/error:")
     ui.user_menu()  # name button fixed at the top right: org, email, Account, Sign out
 
 page.run()
