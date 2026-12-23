@@ -18,6 +18,7 @@ MODULE_MARKS = 12.5
 STATUSES = ("A", "N", "D", "X")
 DATE_TYPES = ("d", "e", "eo", "f")
 NUM_TYPES = ("n", "p", "tot", "ben")
+MULTI_SEP = "; "  # a multi-select field ("multi": True) is saved as its choices joined by this
 PATTERNS = {
     "pan": (r"[A-Z]{5}[0-9]{4}[A-Z]", "PAN has 10 characters, like AAATA1234A"),
     "tan": (r"[A-Z]{4}[0-9]{5}[A-Z]", "TAN has 10 characters, like ABCD12345E"),
@@ -96,7 +97,8 @@ def check_field(f: dict, raw, today: str) -> dict | None:
         if t == "p" and n > 100:  # fix: the cap now applies even when the field has a limit
             return {"kind": "invalid", "msg": f"{label} cannot be above 100"}
     elif t == "s":
-        if v not in f["options"]:
+        chosen = v.split(MULTI_SEP) if f.get("multi") else [v]
+        if any(c not in f["options"] for c in chosen):
             return {"kind": "invalid", "msg": f"Choose {label}"}
     elif t in PATTERNS:
         pattern, msg = PATTERNS[t]

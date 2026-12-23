@@ -16,7 +16,9 @@ _hits: dict[tuple[str, str], deque] = {}
 # (attempts, window in seconds)
 SIGNIN_PER_EMAIL = (5, 15 * 60)     # 5 wrong passwords for one account in 15 minutes, then wait
 SIGNIN_PER_IP = (20, 15 * 60)       # 20 failed sign-ins from one address in 15 minutes
-REGISTER_PER_IP = (5, 60 * 60)      # 5 new accounts from one address in an hour
+# 30 new accounts from one address in an hour: stops scripted sign-ups, while an office, a workshop on one
+# Wi-Fi, or mobile users behind a carrier's shared address can still register
+REGISTER_PER_IP = (30, 60 * 60)
 
 
 def _prune(q: deque, window: int, now: float) -> None:

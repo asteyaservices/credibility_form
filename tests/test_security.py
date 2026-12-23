@@ -123,7 +123,9 @@ def fill_register(at: AppTest, email: str, password="Good-pass-2026", phone="+91
     return at
 
 
-def test_five_accounts_per_address_per_hour(monkeypatch):
+def test_new_accounts_per_address_are_limited(monkeypatch):
+    assert RL.REGISTER_PER_IP == (30, 3600)  # 30 an hour: offices, workshops and mobile networks share addresses
+    monkeypatch.setattr(RL, "REGISTER_PER_IP", (5, 3600))  # same rule, smaller number, so the test is quick
     monkeypatch.setattr(ui, "client_ip", lambda: "203.0.113.9")
     for i in range(5):
         at = fill_register(app("app_pages/register.py"), f"ngo{i}@ngo.org")
@@ -209,6 +211,21 @@ def test_client_ip_uses_the_proxy_header_only_when_told(monkeypatch):
     assert ui.client_ip() == "198.51.100.4"
     Ctx.headers = {}
     assert ui.client_ip() is None
+    Ctx.headers = {"X-Forwarded-For": "198.51.100.9, 10.0.0.2"}
+    assert ui.client_ip() == "10.0.0.2"  # the entry our own proxy added (earlier ones can be forged)
+
+
+def test_a_proxy_without_trust_proxy_never_makes_one_shared_limit(monkeypatch):
+    """nginx on another machine or in Docker: Streamlit sees the proxy's address for every visitor. Counting
+    it would let a few registrations block the whole site, so no address is used (per-email limits stay)."""
+    class Ctx:
+        headers = {"X-Forwarded-For": "198.51.100.4"}
+        ip_address = "172.17.0.1"
+    monkeypatch.setattr(ui.st, "context", Ctx())
+    monkeypatch.delenv("TRUST_PROXY", raising=False)
+    assert ui.client_ip() is None
+    Ctx.headers = {}
+    assert ui.client_ip() == "172.17.0.1"  # a visitor reaching the app directly
 
 
 # --- Error handling (WSTG-ERRH-01/02) ---

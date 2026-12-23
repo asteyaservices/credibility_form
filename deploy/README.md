@@ -46,7 +46,9 @@ user `asteya` and the host name `assessment.example.org`: replace them in both f
 
 - `TRUST_PROXY=1`: the app reads the visitor's address from the `X-Real-IP` header nginx sets, for the
   sign-in and registration limits. Never set it when the app is reachable without nginx: anyone could then
-  fake the header.
+  fake the header. Without it, behind a proxy the app sees the proxy's address for everyone; it notices the
+  proxy headers, logs "A proxy is in front of the app but TRUST_PROXY=1 is not set" and turns the
+  per-address limits off (per-account limits stay), so one busy network can never block the whole site.
 - `STREAMLIT_SERVER_ALLOWED_HOSTS`: the app's live connection refuses any other host name (protects against
   DNS rebinding). Tested: with it set, a connection for another host gets HTTP 403.
 - nginx adds the Content-Security-Policy (tested page by page), HSTS, clickjacking protection

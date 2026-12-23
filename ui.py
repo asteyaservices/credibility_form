@@ -6,6 +6,7 @@ background worker within moments (db.save_*_later), so clicks do not wait for th
 
 from __future__ import annotations
 
+import logging
 import os
 import time
 from datetime import date
@@ -18,6 +19,8 @@ import db
 import guided
 import scoring
 from questions import FIRST_LOOK, MODULES, QUESTIONS, QUICK_IDS
+
+log = logging.getLogger(__name__)
 
 # Wording from "Credibility Assessment Web Forms Preview v1.8.html"
 OWNER = os.getenv("ASSESSMENT_OWNER") or "Asteya Services Pvt Ltd"
@@ -301,14 +304,29 @@ def csv_bytes(df) -> bytes:
     return safe.to_csv(index=False).encode("utf-8-sig")
 
 
+_proxy_warned = False
+
+
 def client_ip() -> str | None:
     """The visitor's IP address, for attempt limits. Behind the nginx proxy (deploy/), set TRUST_PROXY=1 so
-    the X-Real-IP header the proxy writes is used; otherwise every visitor would look like 127.0.0.1.
-    Returns None when no real address is known (loopback without TRUST_PROXY): then only per-account
-    limits apply, never one limit shared by everyone."""
+    the address the proxy passes on (X-Real-IP, else the last X-Forwarded-For entry) is used.
+    Returns None when no real address is known: then only per-account limits apply, never one limit
+    shared by everyone. That covers loopback, and a proxy in front without TRUST_PROXY (proxy headers
+    present): Streamlit would then see the proxy's address (another machine, a Docker network) for every
+    visitor, and 30 registrations from anyone would block everyone."""
+    global _proxy_warned
     try:
+        headers = st.context.headers
         if os.getenv("TRUST_PROXY") == "1":
-            ip = (st.context.headers.get("X-Real-IP") or "").strip()
+            ip = (headers.get("X-Real-IP") or "").strip()
+            if not ip:
+                ip = (headers.get("X-Forwarded-For") or "").split(",")[-1].strip()
+        elif headers.get("X-Forwarded-For") or headers.get("X-Real-IP"):
+            if not _proxy_warned:
+                _proxy_warned = True
+                log.warning("A proxy is in front of the app but TRUST_PROXY=1 is not set: per-address "
+                            "sign-in and registration limits are off. Set TRUST_PROXY=1 (deploy/README.md).")
+            return None
         else:
             ip = st.context.ip_address or ""
     except Exception:  # noqa: BLE001 - no request context (tests)
@@ -576,6 +594,8 @@ def _to_text(v) -> str:
         return ""
     if isinstance(v, date):
         return v.isoformat()
+    if isinstance(v, list):  # multi-select
+        return scoring.MULTI_SEP.join(v)
     if isinstance(v, float):
         return ("%f" % v).rstrip("0").rstrip(".")
     return str(v).strip()
@@ -601,7 +621,12 @@ def _field(form: str, q: dict, f: dict, raw: str) -> None:
     key = f"{form}_{q['id']}_{f['key']}"
     t, label = f["type"], f["label"]
     args = (form, q["id"], f["key"], key, t)
-    if t == "s":
+    if t == "s" and f.get("multi"):
+        opts = f["options"]
+        chosen = [o for o in (raw or "").split(scoring.MULTI_SEP) if o in opts]
+        st.multiselect(label, opts, default=chosen, placeholder="Choose one or more",
+                       key=key, on_change=_on_field, args=args)
+    elif t == "s":
         opts = f["options"]
         st.selectbox(label, opts, index=opts.index(raw) if raw in opts else None, placeholder="Choose",
                      key=key, on_change=_on_field, args=args)

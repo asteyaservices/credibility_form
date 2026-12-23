@@ -246,3 +246,14 @@ def test_existing_first_look_scores_unchanged():
         a, b = old.evaluate_first(FIRST_LOOK, answers), scoring.evaluate_first(FIRST_LOOK, answers)
         assert a["overall"] == b["overall"]  # multiples of 10: rounding cannot differ
         assert [g["id"] for g in a["gaps"]] == [g["id"] for g in b["gaps"]]
+
+
+def test_charitable_purposes_take_several_choices():
+    """C03's purposes are a multi-select, saved as the choices joined by scoring.MULTI_SEP."""
+    from questions import QUESTIONS
+    f = next(f for q in QUESTIONS if q["id"] == "C03" for f in q["fields"] if f["key"] == "k2")
+    assert f["multi"] and f["type"] == "s"
+    check = lambda v: scoring.check_field(f, v, "2026-12-23")
+    two = scoring.MULTI_SEP.join(["Education", "Medical relief"])
+    assert check("Education") is None and check(two) is None
+    assert check("Education; Cricket") and check("Cricket")

@@ -278,3 +278,21 @@ def test_score_trend_shows_every_submission_of_the_form():
     table = at.dataframe[0].value
     assert list(table["Submitted on"]) == ["23 Dec 2026", "2 Nov 2026"]
     assert list(table["Overall"]) == ["40% (+20)", "20%"]
+
+
+def test_charitable_purposes_is_a_multi_select_and_saves_every_choice():
+    import scoring
+    user = make_user()
+    fake_db.save_answer(user["id"], "detailed", "C03", {"status": "A"})
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=60)
+    at.session_state["user"] = user
+    at.session_state["form_choice"] = "detailed"
+    at.switch_page("app_pages/assessment.py").run()
+    at.button(key="nav_detailed_C").click().run()
+    ms = at.multiselect(key="detailed_C03_k2")
+    assert ms.label.startswith("Charitable purposes") and len(ms.options) == 7
+    ms.set_value(["Education", "Medical relief"]).run()
+    assert not at.exception
+    saved = fake_db.load_answers(user["id"], "detailed")["C03"]["info"]["k2"]
+    assert saved == scoring.MULTI_SEP.join(["Education", "Medical relief"])
+    assert [m.key for m in at.multiselect] == ["detailed_C03_k2"]  # the other dropdowns stay single-choice

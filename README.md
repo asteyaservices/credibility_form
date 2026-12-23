@@ -145,7 +145,7 @@ Tested against the OWASP Web Security Testing Guide; the report is `docs/Securit
 - **Passwords**: scrypt hashes. 8 to 128 characters; common passwords, one or two repeated characters, the
   email ID or the organisation name are refused.
 - **Attempt limits** (`ratelimit.py`): 5 wrong passwords for one email ID in 15 minutes, or 20 failed sign-ins
-  from one address, then a wait; 5 new accounts per address per hour. A wrong email ID and a wrong password get
+  from one address, then a wait; 30 new accounts per address per hour. A wrong email ID and a wrong password get
   the same message and take the same time. Behind nginx set `TRUST_PROXY=1` so the real address is used.
 - **Uploads**: PDF, JPG, PNG, DOCX, XLSX, PPTX only, up to 10 MB each, 300 files and 500 MB per NGO. The content
   must match the type (Office files with macros are refused); names are cleaned; files get random names on disk.
