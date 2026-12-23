@@ -239,3 +239,9 @@ def test_streamlit_hides_error_details_and_sends_no_usage_data():
     s = cfg["server"]
     assert s["enableXsrfProtection"] and s["enableCORS"] and not s["enableAgentApi"]
     assert s["maxUploadSize"] == 10
+
+
+def test_a_test_run_cannot_send_real_email():
+    """test_schema.py loads the real db.py (and so .env): the SMTP settings must still be blank here."""
+    import mailer
+    assert not mailer.configured() and not os.environ.get("NOTIFY_EMAIL")
