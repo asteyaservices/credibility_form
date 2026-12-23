@@ -25,5 +25,13 @@ def verify_password(password: str, stored: str) -> bool:
     return hmac.compare_digest(check.hex(), digest)
 
 
+_TEMP_CHARS = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no 0/O, 1/l/I: easy to read out
+
+
+def temp_password(length: int = 12) -> str:
+    """A random temporary password an admin gives to a user (who must replace it at sign-in)."""
+    return "".join(secrets.choice(_TEMP_CHARS) for _ in range(length))
+
+
 def valid_email(email: str) -> bool:
     return bool(re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email))

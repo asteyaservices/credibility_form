@@ -30,15 +30,30 @@ except Exception as e:  # noqa: BLE001 - show any connection problem to the pers
     st.stop()
 
 st.session_state.setdefault("user", None)
+try:
+    ui.restore_session()  # a page refresh keeps the person signed in (cookie -> login_sessions)
+except Exception:  # noqa: BLE001 - if the lookup fails, show Sign in rather than an error
+    pass
+try:
+    ui.check_account()  # turned off or reset by an admin: signed out; role changes picked up
+except Exception:  # noqa: BLE001 - a failed check must not lock the person out
+    pass
 user = st.session_state.user
+must_change = bool(user and user.get("must_change_password"))
 
 
-if user is None:
+if must_change:
+    # An admin reset the password: the only page is "choose your own" until that is done.
+    pages = [st.Page("app_pages/new_password.py", title="Choose a new password", icon=":material/lock_reset:",
+                     default=True)]
+elif user is None:
     # Register is the landing page; Sign in is reached from its link. No top menu before sign-in.
+    # Someone just signed out by an admin change lands on Sign in, which says why.
+    to_signin = "signed_out_note" in st.session_state
     pages = [
-        st.Page("app_pages/register.py", title="Register", icon=":material/person_add:", default=True,
+        st.Page("app_pages/register.py", title="Register", icon=":material/person_add:", default=not to_signin,
                 help="Create an account for your NGO. You need one to fill in the forms."),
-        st.Page("app_pages/signin.py", title="Sign in", icon=":material/login:",
+        st.Page("app_pages/signin.py", title="Sign in", icon=":material/login:", default=to_signin,
                 help="Sign in with the email ID and password you registered with."),
     ]
 else:
@@ -48,18 +63,21 @@ else:
         st.Page("app_pages/assessment.py", title="Fill in", icon=":material/edit_note:",
                 help="Answer a form. Every answer is saved as you go."),
         st.Page("app_pages/result.py", title="Score dashboard", icon=":material/insights:",
-                help="Your score, module results and gaps from your latest submission."),
+                help="Your score, must-have documents, score by area and action plan from your latest submission."),
         st.Page("app_pages/account.py", title="Account", icon=":material/person:",
                 help="Your details and password."),
     ]
     if user["role"] == "admin":
         pages.append(st.Page("app_pages/admin.py", title="Admin", icon=":material/admin_panel_settings:",
-                             help="All NGOs, scores and common gaps, with CSV export. Admins only."))
+                             help="All NGOs and their scores, users and passwords, common gaps, exports. Admins only."))
 
-page = st.navigation(pages, position="top" if user else "hidden")
+page = st.navigation(pages, position="top" if user and not must_change else "hidden")
 ui.style()
+ui.write_cookie()
 
-if user is not None:
+if must_change:
+    st.logo(ui.LOGO, size="large")
+elif user is not None:
     # Signed in: logo in Streamlit's fixed top bar. Register/Sign in draw their own fixed bar (auth_ui.py).
     st.logo(ui.LOGO, size="large")
     save_error = db.take_write_error(user["id"])

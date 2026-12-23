@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
 import queue
+import secrets
 import threading
 import time
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pymysql
@@ -229,6 +231,21 @@ def ensure_schema() -> None:
             if s.upper().startswith(("CREATE DATABASE", "USE ")):
                 continue
             cur.execute(s)
+        # Columns added after the first release: CREATE TABLE IF NOT EXISTS skips an existing table,
+        # so add each missing one here (only ever adds; never changes or drops a column).
+        cur.execute("SELECT column_name AS c FROM information_schema.columns "
+                    "WHERE table_schema = DATABASE() AND table_name = 'users'")
+        have = {r["c"] for r in cur.fetchall()}
+        for name, ddl in _NEW_USER_COLUMNS:
+            if name not in have:
+                cur.execute(f"ALTER TABLE users ADD COLUMN {ddl}")
+
+
+_NEW_USER_COLUMNS = [
+    ("active", "active TINYINT(1) NOT NULL DEFAULT 1 AFTER role"),
+    ("must_change_password", "must_change_password TINYINT(1) NOT NULL DEFAULT 0 AFTER active"),
+    ("last_login_at", "last_login_at DATETIME NULL AFTER must_change_password"),
+]
 
 
 # ---------- Users ----------
@@ -258,8 +275,65 @@ def get_user(user_id: int) -> dict | None:
 
 
 def update_password(user_id: int, password_hash: str) -> None:
+    """The user's own new password (also clears "must choose a new password")."""
     with cursor() as cur:
-        cur.execute("UPDATE users SET password_hash = %s WHERE id = %s", (password_hash, user_id))
+        cur.execute("UPDATE users SET password_hash = %s, must_change_password = 0 WHERE id = %s",
+                    (password_hash, user_id))
+
+
+def mark_login(user_id: int) -> None:
+    with cursor() as cur:
+        cur.execute("UPDATE users SET last_login_at = %s WHERE id = %s", (datetime.now(), user_id))
+
+
+def user_status(user_id: int) -> dict | None:
+    """What can change while someone is signed in: role, active, must_change_password."""
+    with cursor() as cur:
+        cur.execute("SELECT role, active, must_change_password FROM users WHERE id = %s", (user_id,))
+        return cur.fetchone()
+
+
+# ---------- Sign-in sessions (stay signed in across a page refresh) ----------
+
+SESSION_DAYS = 30
+
+
+def _token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def create_session(user_id: int) -> str:
+    """A new random sign-in token for the browser cookie. Only its hash is stored."""
+    token = secrets.token_urlsafe(32)
+    with cursor() as cur:
+        cur.execute("DELETE FROM login_sessions WHERE expires_at < %s", (datetime.now(),))  # tidy old ones
+        cur.execute("INSERT INTO login_sessions (token_hash, user_id, expires_at) VALUES (%s, %s, %s)",
+                    (_token_hash(token), user_id, datetime.now() + timedelta(days=SESSION_DAYS)))
+    return token
+
+
+def session_user(token: str) -> dict | None:
+    """The user a sign-in token belongs to, or None if it is unknown or expired."""
+    if not token or len(token) > 100:
+        return None
+    with cursor() as cur:
+        cur.execute("SELECT u.* FROM login_sessions s JOIN users u ON u.id = s.user_id "
+                    "WHERE s.token_hash = %s AND s.expires_at > %s AND u.active = 1",
+                    (_token_hash(token), datetime.now()))
+        return cur.fetchone()
+
+
+def delete_session(token: str) -> None:
+    if token:
+        with cursor() as cur:
+            cur.execute("DELETE FROM login_sessions WHERE token_hash = %s", (_token_hash(token),))
+
+
+def delete_other_sessions(user_id: int, keep_token: str | None) -> None:
+    """Sign out every other browser (used after a password change)."""
+    with cursor() as cur:
+        cur.execute("DELETE FROM login_sessions WHERE user_id = %s AND token_hash <> %s",
+                    (user_id, _token_hash(keep_token or "")))
 
 
 # ---------- Profile ----------
@@ -417,7 +491,8 @@ _LATEST = ("SELECT s.id, s.user_id, s.form, s.overall, s.band, s.questions, s.ga
 def admin_users() -> list[dict]:
     with cursor() as cur:
         cur.execute(
-            "SELECT u.id, u.name, u.email, u.phone, u.org_name, u.role, u.created_at, "
+            "SELECT u.id, u.name, u.email, u.phone, u.org_name, u.role, u.active, u.must_change_password, "
+            "u.last_login_at, u.created_at, "
             "p.legal_form, p.employees, p.foreign_contribution FROM users u "
             "LEFT JOIN profiles p ON p.user_id = u.id ORDER BY u.created_at DESC")
         return list(cur.fetchall())
@@ -461,3 +536,68 @@ def admin_answers(user_id: int | None = None) -> list[dict]:
         else:
             cur.execute(sql + " WHERE a.user_id = %s ORDER BY a.form, a.question_id, d.field_key", (user_id,))
         return list(cur.fetchall())
+
+
+# ---------- Admin: managing accounts (every change is written to admin_log) ----------
+
+def _log(cur, admin_id: int, user_id: int | None, action: str, detail: str = "") -> None:
+    cur.execute("INSERT INTO admin_log (admin_id, user_id, action, detail) VALUES (%s, %s, %s, %s)",
+                (admin_id, user_id, action, detail[:255]))
+
+
+def admin_reset_password(admin_id: int, user_id: int, password_hash: str) -> None:
+    """Set a temporary password: the user must choose a new one at sign-in. Signs them out everywhere."""
+    with transaction() as cur:
+        cur.execute("UPDATE users SET password_hash = %s, must_change_password = 1 WHERE id = %s",
+                    (password_hash, user_id))
+        cur.execute("DELETE FROM login_sessions WHERE user_id = %s", (user_id,))
+        _log(cur, admin_id, user_id, "reset_password", "Temporary password set")
+
+
+def admin_set_active(admin_id: int, user_id: int, active: bool) -> None:
+    """Turn an account off (cannot sign in; signed out everywhere) or back on. Nothing is deleted."""
+    with transaction() as cur:
+        if not active:
+            cur.execute("SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND active = 1 AND id <> %s FOR UPDATE",
+                        (user_id,))
+            others = cur.fetchone()["n"]
+            cur.execute("SELECT role FROM users WHERE id = %s", (user_id,))
+            row = cur.fetchone()
+            if row and row["role"] == "admin" and others == 0:
+                raise LastAdmin
+        cur.execute("UPDATE users SET active = %s WHERE id = %s", (int(active), user_id))
+        if not active:
+            cur.execute("DELETE FROM login_sessions WHERE user_id = %s", (user_id,))
+        _log(cur, admin_id, user_id, "turn_on" if active else "turn_off")
+
+
+def admin_set_role(admin_id: int, user_id: int, role: str) -> None:
+    if role not in ("ngo", "admin"):
+        raise ValueError(role)
+    with transaction() as cur:
+        if role == "ngo":  # never leave the app without an active admin
+            cur.execute("SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND active = 1 AND id <> %s FOR UPDATE",
+                        (user_id,))
+            if cur.fetchone()["n"] == 0:
+                raise LastAdmin
+        cur.execute("UPDATE users SET role = %s WHERE id = %s", (role, user_id))
+        _log(cur, admin_id, user_id, "make_admin" if role == "admin" else "remove_admin")
+
+
+def admin_sign_out_everywhere(admin_id: int, user_id: int) -> None:
+    with transaction() as cur:
+        cur.execute("DELETE FROM login_sessions WHERE user_id = %s", (user_id,))
+        _log(cur, admin_id, user_id, "sign_out")
+
+
+def admin_activity(limit: int = 300) -> list[dict]:
+    """Newest first: when, which admin, what, for whom."""
+    with cursor() as cur:
+        cur.execute("SELECT l.created_at, a.name AS admin, a.email AS admin_email, l.action, l.detail, "
+                    "u.org_name, u.email FROM admin_log l JOIN users a ON a.id = l.admin_id "
+                    "LEFT JOIN users u ON u.id = l.user_id ORDER BY l.id DESC LIMIT %s", (limit,))
+        return list(cur.fetchall())
+
+
+class LastAdmin(Exception):
+    """Removing this admin would leave no active admin."""

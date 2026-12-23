@@ -5,7 +5,7 @@
 -- The database name below must match MYSQL_DATABASE in .env
 -- The app also creates any missing tables when it starts (it skips the two lines that create and select the database).
 --
--- Make someone an admin after they register:
+-- Make the first admin after they register (later admins can be made on the Admin page):
 --     UPDATE users SET role = 'admin' WHERE email = 'name@example.org'
 
 CREATE DATABASE IF NOT EXISTS ngo_web_form CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -20,6 +20,9 @@ CREATE TABLE IF NOT EXISTS users (
   org_name      VARCHAR(200) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
   role          ENUM('ngo','admin') NOT NULL DEFAULT 'ngo',
+  active        TINYINT(1) NOT NULL DEFAULT 1,   -- 0: turned off by an admin, cannot sign in
+  must_change_password TINYINT(1) NOT NULL DEFAULT 0,  -- 1: an admin reset it; choose a new one at sign-in
+  last_login_at DATETIME NULL,
   consent_at    DATETIME NOT NULL,
   created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_users_email (email)
@@ -123,4 +126,29 @@ CREATE TABLE IF NOT EXISTS plan_items (
   updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (user_id, form, question_id),
   CONSTRAINT fk_plan_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Sign-in sessions, so a page refresh does not sign the person out. The browser keeps a random
+-- token in a cookie; only its SHA-256 hash is stored here. Deleted on sign out; expires after 30 days.
+CREATE TABLE IF NOT EXISTS login_sessions (
+  token_hash CHAR(64) NOT NULL PRIMARY KEY,
+  user_id    INT UNSIGNED NOT NULL,
+  expires_at DATETIME NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY ix_sessions_user (user_id),
+  CONSTRAINT fk_sessions_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- What admins changed: password resets, accounts turned off or on, roles, sign-outs. Never deleted by the app.
+CREATE TABLE IF NOT EXISTS admin_log (
+  id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  admin_id   INT UNSIGNED NOT NULL,
+  user_id    INT UNSIGNED NULL,
+  action     VARCHAR(40)  NOT NULL,
+  detail     VARCHAR(255) NOT NULL DEFAULT '',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY ix_admin_log_user (user_id),
+  KEY ix_admin_log_time (created_at),
+  CONSTRAINT fk_admin_log_admin FOREIGN KEY (admin_id) REFERENCES users (id),
+  CONSTRAINT fk_admin_log_user  FOREIGN KEY (user_id)  REFERENCES users (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

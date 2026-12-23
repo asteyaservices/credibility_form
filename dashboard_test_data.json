@@ -1,0 +1,4148 @@
+{
+ "detailed": {
+  "today": "2026-12-23",
+  "profile": {
+   "legal": "Trust",
+   "employees": "24",
+   "fc": "Yes",
+   "gst": "No",
+   "adviser": "No"
+  },
+  "answers": {
+   "C01": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24",
+     "k3": "2029-06-10"
+    }
+   },
+   "C02": {
+    "status": "A",
+    "info": {
+     "k1": "Trust Deed",
+     "k2": "2026-10-24"
+    }
+   },
+   "C03": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "Relief of the poor"
+    }
+   },
+   "C04": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24",
+     "k3": "2027-04-22"
+    }
+   },
+   "C05": {
+    "status": "D",
+    "info": {}
+   },
+   "C06": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24"
+    }
+   },
+   "C07": {
+    "status": "A",
+    "info": {
+     "k1": "7",
+     "k2": "2026-10-24"
+    }
+   },
+   "C08": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24"
+    }
+   },
+   "C09": {
+    "status": "X",
+    "naReason": "No such case this year",
+    "info": {}
+   },
+   "C10": {
+    "status": "A",
+    "info": {
+     "k1": "AAATS1234A"
+    }
+   },
+   "C11": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24",
+     "k3": "2029-06-10"
+    }
+   },
+   "C12": {
+    "status": "A",
+    "info": {
+     "k1": "2025-26",
+     "k2": "18"
+    }
+   },
+   "C13": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24"
+    }
+   },
+   "C14": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2025-26",
+     "k3": "2026-10-24"
+    }
+   },
+   "C15": {
+    "status": "N",
+    "info": {}
+   },
+   "C16": {
+    "status": "X",
+    "naReason": "No such case this year",
+    "info": {}
+   },
+   "C17": {
+    "status": "X",
+    "naReason": "No such case this year",
+    "info": {}
+   },
+   "C18": {
+    "status": "X",
+    "naReason": "No such case this year",
+    "info": {}
+   },
+   "C19": {
+    "status": "X",
+    "naReason": "No such case this year",
+    "info": {}
+   },
+   "C20": {
+    "status": "X",
+    "naReason": "No such case this year",
+    "info": {}
+   },
+   "C21": {
+    "status": "A",
+    "info": {
+     "k1": "DELS12345E"
+    }
+   },
+   "C22": {
+    "status": "N",
+    "info": {}
+   },
+   "C23": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24"
+    }
+   },
+   "C24": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24"
+    }
+   },
+   "C25": {
+    "status": "A",
+    "info": {
+     "k1": "07AAATS1234A1Z5",
+     "k2": "2026-10-24"
+    }
+   },
+   "C26": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "Sample",
+     "k3": "2026-10-24"
+    }
+   },
+   "C27": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "Sample"
+    }
+   },
+   "C28": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24"
+    }
+   },
+   "C29": {
+    "status": "A",
+    "info": {
+     "k1": "2025-26",
+     "k2": "85"
+    }
+   },
+   "C30": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24"
+    }
+   },
+   "C31": {
+    "status": "A",
+    "info": {
+     "k1": "",
+     "k2": "2025-26",
+     "k3": "2026-10-24"
+    }
+   },
+   "C32": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "7"
+    }
+   },
+   "C33": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24"
+    }
+   },
+   "C34": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24"
+    }
+   },
+   "C35": {
+    "status": "X",
+    "naReason": "No such case this year",
+    "info": {}
+   },
+   "C36": {
+    "status": "A",
+    "info": {
+     "k1": "2025-26",
+     "k2": "2026-10-24"
+    }
+   },
+   "C37": {
+    "status": "N",
+    "info": {}
+   },
+   "C38": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "2026"
+    }
+   },
+   "C39": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "7",
+     "k3": "complaints@example.org"
+    }
+   },
+   "C40": {
+    "status": "N",
+    "info": {}
+   },
+   "C41": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "Sample"
+    }
+   },
+   "C42": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "75"
+    }
+   },
+   "C43": {
+    "status": "N",
+    "info": {}
+   },
+   "C44": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "2026"
+    }
+   },
+   "C45": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "7",
+     "k3": "complaints@example.org"
+    }
+   },
+   "C46": {
+    "status": "N",
+    "info": {}
+   },
+   "C47": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "Sample"
+    }
+   },
+   "C48": {
+    "status": "N",
+    "info": {}
+   },
+   "C50": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24",
+     "k3": "2026-10-24"
+    }
+   },
+   "C51": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24",
+     "k3": "2026-10-24"
+    }
+   },
+   "C52": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24",
+     "k3": "2026-10-24"
+    }
+   },
+   "F01": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "2026"
+    }
+   },
+   "F02": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24"
+    }
+   },
+   "F03": {
+    "status": "X",
+    "naReason": "No such case this year",
+    "info": {}
+   },
+   "F04": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24"
+    }
+   },
+   "F05": {
+    "status": "A",
+    "info": {
+     "k1": "2025-26"
+    }
+   },
+   "F06": {
+    "status": "A",
+    "info": {
+     "k1": "2025-26",
+     "k2": "2026-10-24"
+    }
+   },
+   "F07": {
+    "status": "A",
+    "info": {
+     "k1": "2025-26",
+     "k2": "2026-10-24"
+    }
+   },
+   "F08": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "2026-10-24"
+    }
+   },
+   "F09": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "7"
+    }
+   },
+   "F10": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24"
+    }
+   },
+   "F11": {
+    "status": "N",
+    "info": {}
+   },
+   "F12": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "Sample",
+     "k3": "2026-10-24"
+    }
+   },
+   "F13": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "Sample",
+     "k3": "2026-10-24"
+    }
+   },
+   "F14": {
+    "status": "A",
+    "info": {
+     "k1": "7",
+     "k2": "2026-10-24"
+    }
+   },
+   "F15": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24"
+    }
+   },
+   "F16": {
+    "status": "A",
+    "info": {
+     "k1": "15000",
+     "k2": "2026-10-24"
+    }
+   },
+   "F17": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "14"
+    }
+   },
+   "F18": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24"
+    }
+   },
+   "F19": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24",
+     "k3": "Sample"
+    }
+   },
+   "F20": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "Sample"
+    }
+   },
+   "F21": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "3"
+    }
+   },
+   "F22": {
+    "status": "N",
+    "info": {}
+   },
+   "F23": {
+    "status": "A",
+    "info": {
+     "k1": "2025-26",
+     "k2": "2026-10-24"
+    }
+   },
+   "F24": {
+    "status": "D",
+    "info": {}
+   },
+   "F25": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "Sample"
+    }
+   },
+   "F26": {
+    "status": "A",
+    "info": {
+     "k1": "7",
+     "k2": "2026-10-24"
+    }
+   },
+   "F27": {
+    "status": "A",
+    "info": {
+     "k1": "2025-26",
+     "k2": "91"
+    }
+   },
+   "F28": {
+    "status": "N",
+    "info": {}
+   },
+   "F29": {
+    "status": "N",
+    "info": {}
+   },
+   "F30": {
+    "status": "A",
+    "info": {
+     "k1": "2025-26",
+     "k2": "4200000",
+     "k3": "3276000"
+    }
+   },
+   "F31": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24",
+     "k3": "Sample"
+    }
+   },
+   "F32": {
+    "status": "N",
+    "info": {}
+   },
+   "G01": {
+    "status": "N",
+    "info": {}
+   },
+   "G02": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "7"
+    }
+   },
+   "G03": {
+    "status": "N",
+    "info": {}
+   },
+   "G04": {
+    "status": "A",
+    "info": {
+     "k1": "7",
+     "k2": "7"
+    }
+   },
+   "G05": {
+    "status": "X",
+    "naReason": "No such case this year",
+    "info": {}
+   },
+   "G06": {
+    "status": "A",
+    "info": {
+     "k1": "7"
+    }
+   },
+   "G07": {
+    "status": "A",
+    "info": {
+     "k1": "7",
+     "k2": "2"
+    }
+   },
+   "G08": {
+    "status": "A",
+    "info": {
+     "k1": "3"
+    }
+   },
+   "G09": {
+    "status": "A",
+    "info": {
+     "k1": "3"
+    }
+   },
+   "G10": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24"
+    }
+   },
+   "G11": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24"
+    }
+   },
+   "G12": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "67"
+    }
+   },
+   "G13": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "2027-02-01"
+    }
+   },
+   "G14": {
+    "status": "N",
+    "info": {}
+   },
+   "G15": {
+    "status": "N",
+    "info": {}
+   },
+   "G16": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24"
+    }
+   },
+   "G17": {
+    "status": "D",
+    "info": {}
+   },
+   "G18": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "7"
+    }
+   },
+   "G19": {
+    "status": "N",
+    "info": {}
+   },
+   "G20": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "7"
+    }
+   },
+   "G21": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "Sample"
+    }
+   },
+   "G22": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "Sample"
+    }
+   },
+   "G23": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "7",
+     "k3": "Sample"
+    }
+   },
+   "G24": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "7",
+     "k3": "Sample"
+    }
+   },
+   "H01": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "2026",
+     "k3": "2026-10-24"
+    }
+   },
+   "H02": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24"
+    }
+   },
+   "H03": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24"
+    }
+   },
+   "H04": {
+    "status": "A",
+    "info": {
+     "k1": "7",
+     "k2": "7"
+    }
+   },
+   "H05": {
+    "status": "A",
+    "info": {
+     "k1": "24",
+     "k2": "18"
+    }
+   },
+   "H06": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24"
+    }
+   },
+   "H07": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "2026-10-24"
+    }
+   },
+   "H08": {
+    "status": "N",
+    "info": {}
+   },
+   "H09": {
+    "status": "N",
+    "info": {}
+   },
+   "H10": {
+    "status": "N",
+    "info": {}
+   },
+   "H11": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24"
+    }
+   },
+   "H12": {
+    "status": "N",
+    "info": {}
+   },
+   "H13": {
+    "status": "A",
+    "info": {
+     "k1": "7",
+     "k2": "7"
+    }
+   },
+   "H14": {
+    "status": "A",
+    "info": {
+     "k1": "2025-26",
+     "k2": "19"
+    }
+   },
+   "H15": {
+    "status": "A",
+    "info": {
+     "k1": "2026",
+     "k2": "2026-10-24"
+    }
+   },
+   "H16": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24"
+    }
+   },
+   "H17": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "2026-10-24"
+    }
+   },
+   "M01": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "Sample"
+    }
+   },
+   "M02": {
+    "status": "N",
+    "info": {}
+   },
+   "M03": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "7"
+    }
+   },
+   "M04": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24"
+    }
+   },
+   "M05": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24"
+    }
+   },
+   "M06": {
+    "status": "N",
+    "info": {}
+   },
+   "M07": {
+    "status": "N",
+    "info": {}
+   },
+   "M08": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24"
+    }
+   },
+   "M09": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "Sample"
+    }
+   },
+   "M10": {
+    "status": "D",
+    "info": {}
+   },
+   "L01": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2027-02-01"
+    }
+   },
+   "L02": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "2026-10-24"
+    }
+   },
+   "L03": {
+    "status": "D",
+    "info": {}
+   },
+   "L04": {
+    "status": "N",
+    "info": {}
+   },
+   "L05": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24"
+    }
+   },
+   "L06": {
+    "status": "A",
+    "info": {
+     "k1": "Sample"
+    }
+   },
+   "L07": {
+    "status": "N",
+    "info": {}
+   },
+   "L08": {
+    "status": "A",
+    "info": {
+     "k1": "3",
+     "k2": "2026-10-24"
+    }
+   },
+   "L09": {
+    "status": "A",
+    "info": {
+     "k1": "3",
+     "k2": "Sample"
+    }
+   },
+   "L10": {
+    "status": "N",
+    "info": {}
+   },
+   "P01": {
+    "status": "A",
+    "info": {
+     "k1": "7",
+     "k2": "2026-10-24"
+    }
+   },
+   "P02": {
+    "status": "A",
+    "info": {
+     "k1": "7",
+     "k2": "2026-10-24"
+    }
+   },
+   "P03": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "7"
+    }
+   },
+   "P04": {
+    "status": "A",
+    "info": {
+     "k1": "7",
+     "k2": "2026-10-24"
+    }
+   },
+   "P05": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24"
+    }
+   },
+   "P06": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "Sample"
+    }
+   },
+   "P07": {
+    "status": "A",
+    "info": {
+     "k1": "7",
+     "k2": "2025-26"
+    }
+   },
+   "P08": {
+    "status": "N",
+    "info": {}
+   },
+   "P09": {
+    "status": "N",
+    "info": {}
+   },
+   "P10": {
+    "status": "N",
+    "info": {}
+   },
+   "P11": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24"
+    }
+   },
+   "P12": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "Sample"
+    }
+   },
+   "R01": {
+    "status": "N",
+    "info": {}
+   },
+   "R02": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24"
+    }
+   },
+   "R03": {
+    "status": "A",
+    "info": {
+     "k1": "https://example.org",
+     "k2": "2026-10-24"
+    }
+   },
+   "R04": {
+    "status": "A",
+    "info": {
+     "k1": "https://example.org",
+     "k2": "https://example.org",
+     "k3": "https://example.org"
+    }
+   },
+   "R05": {
+    "status": "N",
+    "info": {}
+   },
+   "R06": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24"
+    }
+   },
+   "R07": {
+    "status": "A",
+    "info": {
+     "k1": "Sample"
+    }
+   },
+   "R08": {
+    "status": "A",
+    "info": {
+     "k1": "7",
+     "k2": "2026-10-24"
+    }
+   },
+   "R09": {
+    "status": "N",
+    "info": {}
+   },
+   "R10": {
+    "status": "A",
+    "info": {
+     "k1": "7",
+     "k2": "2026-10-24"
+    }
+   },
+   "R11": {
+    "status": "N",
+    "info": {}
+   },
+   "R12": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "Sample"
+    }
+   },
+   "R13": {
+    "status": "N",
+    "info": {}
+   },
+   "R14": {
+    "status": "A",
+    "info": {
+     "k1": "2",
+     "k2": "2026-10-24"
+    }
+   },
+   "R15": {
+    "status": "N",
+    "info": {}
+   },
+   "R16": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24"
+    }
+   },
+   "R17": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24"
+    }
+   },
+   "R18": {
+    "status": "N",
+    "info": {}
+   },
+   "R19": {
+    "status": "N",
+    "info": {}
+   },
+   "R20": {
+    "status": "A",
+    "info": {
+     "k1": "7",
+     "k2": "7"
+    }
+   },
+   "R21": {
+    "status": "A",
+    "info": {
+     "k1": "Sample",
+     "k2": "2026-10-24",
+     "k3": "2026-10-24"
+    }
+   },
+   "R22": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24",
+     "k2": "2026-10-24"
+    }
+   },
+   "R23": {
+    "status": "A",
+    "info": {
+     "k1": "2026-10-24"
+    }
+   },
+   "R24": {
+    "status": "X",
+    "naReason": "No such case this year",
+    "info": {}
+   }
+  },
+  "result": {
+   "overall": 66.9,
+   "band": "low",
+   "results": {
+    "C01": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C02": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C03": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C04": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C05": {
+     "status": "D",
+     "reason": "Applied or in draft",
+     "locked": false,
+     "problems": []
+    },
+    "C06": {
+     "status": "N",
+     "reason": "Counted as Not Available, because C05 is not met",
+     "locked": true,
+     "problems": []
+    },
+    "C07": {
+     "status": "N",
+     "reason": "Counted as Not Available, because C05 is not met",
+     "locked": true,
+     "problems": []
+    },
+    "C08": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C09": {
+     "status": "X",
+     "reason": "No such case this year",
+     "locked": false,
+     "problems": []
+    },
+    "C10": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C11": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C12": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C13": {
+     "status": "X",
+     "reason": "Not applicable, because C12 is met",
+     "locked": true,
+     "problems": []
+    },
+    "C14": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C15": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "C16": {
+     "status": "X",
+     "reason": "No such case this year",
+     "locked": false,
+     "problems": []
+    },
+    "C17": {
+     "status": "X",
+     "reason": "No such case this year",
+     "locked": false,
+     "problems": []
+    },
+    "C18": {
+     "status": "X",
+     "reason": "No such case this year",
+     "locked": false,
+     "problems": []
+    },
+    "C19": {
+     "status": "X",
+     "reason": "No such case this year",
+     "locked": false,
+     "problems": []
+    },
+    "C20": {
+     "status": "X",
+     "reason": "No such case this year",
+     "locked": false,
+     "problems": []
+    },
+    "C21": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C22": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "C23": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C24": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C25": {
+     "status": "X",
+     "reason": "Not applicable, based on your organisation details",
+     "locked": true,
+     "problems": []
+    },
+    "C26": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C27": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C28": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C29": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C30": {
+     "status": "X",
+     "reason": "Not applicable, because C29 is met",
+     "locked": true,
+     "problems": []
+    },
+    "C31": {
+     "status": "N",
+     "reason": "Acknowledgement number is not entered",
+     "locked": false,
+     "problems": [
+      {
+       "kind": "missing",
+       "msg": "Acknowledgement number is not entered"
+      }
+     ],
+     "contradicts": false,
+     "proofFailed": true
+    },
+    "C32": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C33": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C34": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C35": {
+     "status": "X",
+     "reason": "No such case this year",
+     "locked": false,
+     "problems": []
+    },
+    "C36": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C37": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "C38": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C39": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C40": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "C41": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C42": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C43": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "C44": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C45": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C46": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "C47": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "C48": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "C50": {
+     "status": "X",
+     "reason": "Not applicable, based on your organisation details",
+     "locked": true,
+     "problems": []
+    },
+    "C51": {
+     "status": "X",
+     "reason": "Not applicable, based on your organisation details",
+     "locked": true,
+     "problems": []
+    },
+    "C52": {
+     "status": "X",
+     "reason": "Not applicable, based on your organisation details",
+     "locked": true,
+     "problems": []
+    },
+    "F01": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "F02": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "F03": {
+     "status": "X",
+     "reason": "No such case this year",
+     "locked": false,
+     "problems": []
+    },
+    "F04": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "F05": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "F06": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "F07": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "F08": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "F09": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "F10": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "F11": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "F12": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "F13": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "F14": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "F15": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "F16": {
+     "status": "N",
+     "reason": "Petty cash limit (Rs) is 15,000, but this parameter needs below 10,000",
+     "locked": false,
+     "problems": [
+      {
+       "kind": "contradicts",
+       "msg": "Petty cash limit (Rs) is 15,000, but this parameter needs below 10,000"
+      }
+     ],
+     "contradicts": true,
+     "proofFailed": true
+    },
+    "F17": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "F18": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "F19": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "F20": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "F21": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "F22": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "F23": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "F24": {
+     "status": "D",
+     "reason": "Applied or in draft",
+     "locked": false,
+     "problems": []
+    },
+    "F25": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "F26": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "F27": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "F28": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "F29": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "F30": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "F31": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "F32": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "G01": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "G02": {
+     "status": "N",
+     "reason": "Counted as Not Available, because G01 is not met",
+     "locked": true,
+     "problems": []
+    },
+    "G03": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "G04": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "G05": {
+     "status": "X",
+     "reason": "No such case this year",
+     "locked": false,
+     "problems": []
+    },
+    "G06": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "G07": {
+     "status": "N",
+     "reason": "Number from the minority gender is 2, but this parameter needs at least one third of 7 (Number of current Board members)",
+     "locked": false,
+     "problems": [
+      {
+       "kind": "contradicts",
+       "msg": "Number from the minority gender is 2, but this parameter needs at least one third of 7 (Number of current Board members)"
+      }
+     ],
+     "contradicts": true,
+     "proofFailed": true
+    },
+    "G08": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "G09": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "G10": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "G11": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "G12": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "G13": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "G14": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "G15": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "G16": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "G17": {
+     "status": "D",
+     "reason": "Applied or in draft",
+     "locked": false,
+     "problems": []
+    },
+    "G18": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "G19": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "G20": {
+     "status": "X",
+     "reason": "Not applicable, based on your organisation details",
+     "locked": true,
+     "problems": []
+    },
+    "G21": {
+     "status": "X",
+     "reason": "Not applicable, based on your organisation details",
+     "locked": true,
+     "problems": []
+    },
+    "G22": {
+     "status": "X",
+     "reason": "Not applicable, because G21 is not applicable",
+     "locked": true,
+     "problems": []
+    },
+    "G23": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "G24": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "H01": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "H02": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "H03": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "H04": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "H05": {
+     "status": "N",
+     "reason": "Number with appointment letters is 18, but this parameter needs all 24 (Number of staff on payroll)",
+     "locked": false,
+     "problems": [
+      {
+       "kind": "contradicts",
+       "msg": "Number with appointment letters is 18, but this parameter needs all 24 (Number of staff on payroll)"
+      }
+     ],
+     "contradicts": true,
+     "proofFailed": true
+    },
+    "H06": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "H07": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "H08": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "H09": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "H10": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "H11": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "H12": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "H13": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "H14": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "H15": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "H16": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "H17": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "M01": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "M02": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "M03": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "M04": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "M05": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "M06": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "M07": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "M08": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "M09": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "M10": {
+     "status": "D",
+     "reason": "Applied or in draft",
+     "locked": false,
+     "problems": []
+    },
+    "L01": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "L02": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "L03": {
+     "status": "D",
+     "reason": "Applied or in draft",
+     "locked": false,
+     "problems": []
+    },
+    "L04": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "L05": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "L06": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "L07": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "L08": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "L09": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "L10": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "P01": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "P02": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "P03": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "P04": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "P05": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "P06": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "P07": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "P08": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "P09": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "P10": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "P11": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "P12": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "R01": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "R02": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "R03": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "R04": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "R05": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "R06": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "R07": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "R08": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "R09": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "R10": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "R11": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "R12": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "R13": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "R14": {
+     "status": "N",
+     "reason": "Number of programs with a concept note is 2, but this parameter needs at least 3",
+     "locked": false,
+     "problems": [
+      {
+       "kind": "contradicts",
+       "msg": "Number of programs with a concept note is 2, but this parameter needs at least 3"
+      }
+     ],
+     "contradicts": true,
+     "proofFailed": true
+    },
+    "R15": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "R16": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "R17": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "R18": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "R19": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "R20": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "R21": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "R22": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "R23": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": [],
+     "contradicts": false
+    },
+    "R24": {
+     "status": "X",
+     "reason": "No such case this year",
+     "locked": false,
+     "problems": []
+    }
+   }
+  },
+  "expected": {
+   "status_counts": {
+    "A": 110,
+    "D": 5,
+    "N": 41,
+    "X": 19,
+    "P": 5
+   },
+   "areas": [
+    {
+     "id": "C",
+     "name": "Compliance",
+     "percent": 71.1,
+     "in_place": 27,
+     "applicable": 38,
+     "actions": 9
+    },
+    {
+     "id": "F",
+     "name": "Finance & Accounting",
+     "percent": 77.4,
+     "in_place": 24,
+     "applicable": 31,
+     "actions": 7
+    },
+    {
+     "id": "G",
+     "name": "Governance",
+     "percent": 60,
+     "in_place": 12,
+     "applicable": 20,
+     "actions": 7
+    },
+    {
+     "id": "H",
+     "name": "Human Resource",
+     "percent": 70.6,
+     "in_place": 12,
+     "applicable": 17,
+     "actions": 5
+    },
+    {
+     "id": "M",
+     "name": "MIS & Technology",
+     "percent": 60,
+     "in_place": 6,
+     "applicable": 10,
+     "actions": 4
+    },
+    {
+     "id": "L",
+     "name": "Leadership & Strategy",
+     "percent": 60,
+     "in_place": 6,
+     "applicable": 10,
+     "actions": 4
+    },
+    {
+     "id": "P",
+     "name": "Program Planning & Management",
+     "percent": 75,
+     "in_place": 9,
+     "applicable": 12,
+     "actions": 3
+    },
+    {
+     "id": "R",
+     "name": "Fundraising & Marketing",
+     "percent": 60.9,
+     "in_place": 14,
+     "applicable": 23,
+     "actions": 9
+    }
+   ],
+   "growth": [
+    {
+     "group": "details",
+     "actions": 5,
+     "follow_ons": 0,
+     "score_after": 69.5
+    },
+    {
+     "group": "draft",
+     "actions": 5,
+     "follow_ons": 2,
+     "score_after": 74
+    },
+    {
+     "group": "law",
+     "actions": 5,
+     "follow_ons": 0,
+     "score_after": 76.4
+    },
+    {
+     "group": "donor",
+     "actions": 9,
+     "follow_ons": 1,
+     "score_after": 80.8
+    },
+    {
+     "group": "good",
+     "actions": 24,
+     "follow_ons": 0,
+     "score_after": 100
+    }
+   ],
+   "actions": [
+    {
+     "id": "C05",
+     "finding": "80G approval: applied or in draft, not final yet",
+     "todo": "Follow up until it is final, then mark it Available.",
+     "group": "draft",
+     "must_have": true,
+     "gain": 0.3,
+     "follow_on_gain": 0.7,
+     "follow_ons": [
+      "C06",
+      "C07"
+     ]
+    },
+    {
+     "id": "C22",
+     "finding": "TDS is not filed for the current year",
+     "todo": "Deposit pending TDS and file the quarterly returns with your accountant.",
+     "group": "law",
+     "must_have": true,
+     "gain": 0.3,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "C31",
+     "finding": "Income-tax return: Acknowledgement number is not entered",
+     "todo": "Enter the missing details from the document.",
+     "group": "details",
+     "must_have": true,
+     "gain": 0.3,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "C37",
+     "finding": "No CSR-1 number, so companies cannot give CSR funds",
+     "todo": "File Form CSR-1 on the MCA portal.",
+     "group": "donor",
+     "must_have": true,
+     "gain": 0.3,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "P10",
+     "finding": "Photos and stories are used without written consent",
+     "todo": "Use a consent form. A guardian signs for children.",
+     "group": "law",
+     "must_have": false,
+     "gain": 1,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "H05",
+     "finding": "Appointment letters: Number with appointment letters is 18, but this parameter needs all 24 (Number of staff on payroll)",
+     "todo": "Issue letters to every person on payroll.",
+     "group": "details",
+     "must_have": false,
+     "gain": 0.7,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "C15",
+     "finding": "Foreign fund accounts are not published",
+     "todo": "Put the FC receipts and audited FC accounts on the website.",
+     "group": "law",
+     "must_have": false,
+     "gain": 0.3,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "C40",
+     "finding": "Staff and partners are not trained on PoSH",
+     "todo": "Hold one session now and repeat it yearly. Keep the attendance sheet.",
+     "group": "law",
+     "must_have": false,
+     "gain": 0.3,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "C43",
+     "finding": "The PoSH report is not filed with the District Officer",
+     "todo": "File it by 31 January, even if there were no complaints.",
+     "group": "law",
+     "must_have": false,
+     "gain": 0.3,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "G01",
+     "finding": "No governance manual",
+     "todo": "Write Board roles, terms and meeting rules, and get them approved.",
+     "group": "donor",
+     "must_have": false,
+     "gain": 0.6,
+     "follow_on_gain": 0.6,
+     "follow_ons": [
+      "G02"
+     ]
+    },
+    {
+     "id": "M10",
+     "finding": "IT policy: applied or in draft, not final yet",
+     "todo": "Follow up until it is final, then mark it Available.",
+     "group": "draft",
+     "must_have": false,
+     "gain": 1.3,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "G17",
+     "finding": "Conflict of interest policy: applied or in draft, not final yet",
+     "todo": "Follow up until it is final, then mark it Available.",
+     "group": "draft",
+     "must_have": false,
+     "gain": 0.6,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "R19",
+     "finding": "No outside accreditation",
+     "todo": "Apply to one, such as GuideStar India or Credibility Alliance.",
+     "group": "donor",
+     "must_have": false,
+     "gain": 0.5,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "F11",
+     "finding": "Some recent transactions broke the approval limits",
+     "todo": "Review the last 6 months and get exceptions approved and recorded.",
+     "group": "donor",
+     "must_have": false,
+     "gain": 0.4,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "F16",
+     "finding": "Petty cash control: Petty cash limit (Rs) is 15,000, but this parameter needs below 10,000",
+     "todo": "Keep it below Rs 10,000 and do a surprise check every month.",
+     "group": "details",
+     "must_have": false,
+     "gain": 0.4,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "F22",
+     "finding": "Bank balances are not matched for the last 6 months",
+     "todo": "Reconcile every account now, then every month.",
+     "group": "donor",
+     "must_have": false,
+     "gain": 0.4,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "F28",
+     "finding": "No half-yearly check of transactions by the Board",
+     "todo": "Name a Board member or internal auditor to check every 6 months.",
+     "group": "donor",
+     "must_have": false,
+     "gain": 0.4,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "F29",
+     "finding": "An expense cannot be followed from bill to beneficiary",
+     "todo": "File bill, voucher, payment and beneficiary acknowledgement together.",
+     "group": "donor",
+     "must_have": false,
+     "gain": 0.4,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "F32",
+     "finding": "No photos, lists or reports behind program spending",
+     "todo": "Attach photos, beneficiary list and report to each program expense.",
+     "group": "donor",
+     "must_have": false,
+     "gain": 0.4,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "C46",
+     "finding": "Staff and partners are not trained on child protection",
+     "todo": "Hold one session now and repeat it yearly. Keep the attendance sheet.",
+     "group": "donor",
+     "must_have": false,
+     "gain": 0.3,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "M02",
+     "finding": "The system does not fit the program or catch duplicates",
+     "todo": "Add the missing fields and a duplicate check.",
+     "group": "good",
+     "must_have": false,
+     "gain": 1.3,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "M06",
+     "finding": "Progress is not checked against targets",
+     "todo": "Review targets and results every quarter.",
+     "group": "good",
+     "must_have": false,
+     "gain": 1.3,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "M07",
+     "finding": "Data findings do not reach the ED or Board",
+     "todo": "Send a one-page summary every quarter.",
+     "group": "good",
+     "must_have": false,
+     "gain": 1.3,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "L03",
+     "finding": "Strategy approved: applied or in draft, not final yet",
+     "todo": "Follow up until it is final, then mark it Available.",
+     "group": "draft",
+     "must_have": false,
+     "gain": 1.3,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "L04",
+     "finding": "The strategy is not shared with stakeholders",
+     "todo": "Share a short version with staff, donors and on the website.",
+     "group": "good",
+     "must_have": false,
+     "gain": 1.3,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "L07",
+     "finding": "The Board does not review strategy twice a year",
+     "todo": "Put it on the agenda of two Board meetings.",
+     "group": "good",
+     "must_have": false,
+     "gain": 1.3,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "L10",
+     "finding": "The second line leader had no training or forum in 6 months",
+     "todo": "Send them to one training or forum.",
+     "group": "good",
+     "must_have": false,
+     "gain": 1.3,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "P08",
+     "finding": "No way for beneficiaries to give feedback",
+     "todo": "Start with a short form or a phone number.",
+     "group": "good",
+     "must_have": false,
+     "gain": 1,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "P09",
+     "finding": "No beneficiary feedback collected this year",
+     "todo": "Hold group discussions and write down the findings.",
+     "group": "good",
+     "must_have": false,
+     "gain": 1,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "H08",
+     "finding": "No induction checklist",
+     "todo": "Make a one-page checklist.",
+     "group": "good",
+     "must_have": false,
+     "gain": 0.7,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "H09",
+     "finding": "The last joiner was not inducted",
+     "todo": "Complete the induction and file the signed checklist.",
+     "group": "good",
+     "must_have": false,
+     "gain": 0.7,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "H10",
+     "finding": "Staff were not appraised in the last year",
+     "todo": "Fix an appraisal month and use one form for all.",
+     "group": "good",
+     "must_have": false,
+     "gain": 0.7,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "H12",
+     "finding": "No training plan, or staff were not trained this year",
+     "todo": "Plan at least one training for each staff member.",
+     "group": "good",
+     "must_have": false,
+     "gain": 0.7,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "G03",
+     "finding": "Board members have not attended governance training",
+     "todo": "Arrange one orientation this year.",
+     "group": "good",
+     "must_have": false,
+     "gain": 0.6,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "G07",
+     "finding": "Gender balance: Number from the minority gender is 2, but this parameter needs at least one third of 7 (Number of current Board members)",
+     "todo": "Plan the next Board appointments to correct this.",
+     "group": "details",
+     "must_have": false,
+     "gain": 0.6,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "G14",
+     "finding": "No yearly calendar of Board meetings",
+     "todo": "Fix all dates for the year at the next meeting.",
+     "group": "good",
+     "must_have": false,
+     "gain": 0.6,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "G15",
+     "finding": "Minutes are not shared within 7 working days",
+     "todo": "Give one person the job of sending minutes.",
+     "group": "good",
+     "must_have": false,
+     "gain": 0.6,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "G19",
+     "finding": "No second line leader is named",
+     "todo": "Name one by resolution, with a role and a development plan.",
+     "group": "good",
+     "must_have": false,
+     "gain": 0.6,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "R01",
+     "finding": "No fundraising policy or plan",
+     "todo": "Write yearly targets, donor types and ethics rules.",
+     "group": "good",
+     "must_have": false,
+     "gain": 0.5,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "R05",
+     "finding": "Fewer than 2 posts a month on each platform",
+     "todo": "Plan 2 posts a month and share them on every page.",
+     "group": "good",
+     "must_have": false,
+     "gain": 0.5,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "R09",
+     "finding": "Fewer than 6 new prospects this year",
+     "todo": "Add one new prospect every two months.",
+     "group": "good",
+     "must_have": false,
+     "gain": 0.5,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "R11",
+     "finding": "Fewer than 50 local donors met this year",
+     "todo": "Use events and Board contacts. Aim for one a week.",
+     "group": "good",
+     "must_have": false,
+     "gain": 0.5,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "R13",
+     "finding": "Less than Rs 5 lakh raised from local donors",
+     "todo": "Set monthly targets and run one campaign.",
+     "group": "good",
+     "must_have": false,
+     "gain": 0.5,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "R14",
+     "finding": "3 concept notes: Number of programs with a concept note is 2, but this parameter needs at least 3",
+     "todo": "Write 2 pages for each top program.",
+     "group": "details",
+     "must_have": false,
+     "gain": 0.5,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "R15",
+     "finding": "Fewer than 3 ready proposals",
+     "todo": "Expand the concept notes into full proposals.",
+     "group": "good",
+     "must_have": false,
+     "gain": 0.5,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "R18",
+     "finding": "Not listed on any giving platform",
+     "todo": "Apply to one, such as GiveIndia or GlobalGiving.",
+     "group": "good",
+     "must_have": false,
+     "gain": 0.5,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "F24",
+     "finding": "Annual budget approved: applied or in draft, not final yet",
+     "todo": "Follow up until it is final, then mark it Available.",
+     "group": "draft",
+     "must_have": false,
+     "gain": 0.4,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "C48",
+     "finding": "No committee meeting last quarter with enough members",
+     "todo": "Fix quarterly dates and record attendance.",
+     "group": "good",
+     "must_have": false,
+     "gain": 0.3,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    }
+   ]
+  }
+ },
+ "quick": {
+  "today": "2026-12-23",
+  "profile": {
+   "legal": "Trust",
+   "employees": "24",
+   "fc": "Yes",
+   "gst": "No",
+   "adviser": "No"
+  },
+  "answers": {
+   "C01": {
+    "status": "A"
+   },
+   "C02": {
+    "status": "A"
+   },
+   "C03": {
+    "status": "A"
+   },
+   "C04": {
+    "status": "A"
+   },
+   "C05": {
+    "status": "D"
+   },
+   "C06": {
+    "status": "A"
+   },
+   "C07": {
+    "status": "A"
+   },
+   "C08": {
+    "status": "A"
+   },
+   "C09": {
+    "status": "X"
+   },
+   "C10": {
+    "status": "A"
+   },
+   "C11": {
+    "status": "A"
+   },
+   "C12": {
+    "status": "A"
+   },
+   "C13": {
+    "status": "A"
+   },
+   "C14": {
+    "status": "A"
+   },
+   "C15": {
+    "status": "N"
+   },
+   "C16": {
+    "status": "X"
+   },
+   "C17": {
+    "status": "X"
+   },
+   "C18": {
+    "status": "X"
+   },
+   "C19": {
+    "status": "X"
+   },
+   "C20": {
+    "status": "X"
+   },
+   "C21": {
+    "status": "A"
+   },
+   "C22": {
+    "status": "N"
+   },
+   "C23": {
+    "status": "A"
+   },
+   "C24": {
+    "status": "A"
+   },
+   "C25": {
+    "status": "A"
+   },
+   "C26": {
+    "status": "A"
+   },
+   "C27": {
+    "status": "A"
+   },
+   "C28": {
+    "status": "A"
+   },
+   "C29": {
+    "status": "A"
+   },
+   "C30": {
+    "status": "A"
+   },
+   "C31": {
+    "status": "A"
+   },
+   "C32": {
+    "status": "A"
+   },
+   "C33": {
+    "status": "A"
+   },
+   "C34": {
+    "status": "A"
+   },
+   "C35": {
+    "status": "X"
+   },
+   "C36": {
+    "status": "A"
+   },
+   "C37": {
+    "status": "N"
+   },
+   "C38": {
+    "status": "A"
+   },
+   "C39": {
+    "status": "A"
+   },
+   "C40": {
+    "status": "N"
+   },
+   "C41": {
+    "status": "A"
+   },
+   "C42": {
+    "status": "A"
+   },
+   "C43": {
+    "status": "N"
+   },
+   "C44": {
+    "status": "A"
+   },
+   "C45": {
+    "status": "A"
+   },
+   "C46": {
+    "status": "N"
+   },
+   "C47": {
+    "status": "A"
+   },
+   "C48": {
+    "status": "N"
+   },
+   "C50": {
+    "status": "A"
+   },
+   "C51": {
+    "status": "A"
+   },
+   "C52": {
+    "status": "A"
+   },
+   "F01": {
+    "status": "A"
+   },
+   "F02": {
+    "status": "A"
+   },
+   "F03": {
+    "status": "X"
+   },
+   "F04": {
+    "status": "A"
+   },
+   "F05": {
+    "status": "A"
+   },
+   "F06": {
+    "status": "A"
+   },
+   "F07": {
+    "status": "A"
+   },
+   "F08": {
+    "status": "A"
+   },
+   "F09": {
+    "status": "A"
+   },
+   "F10": {
+    "status": "A"
+   },
+   "F11": {
+    "status": "N"
+   },
+   "F12": {
+    "status": "A"
+   },
+   "F13": {
+    "status": "A"
+   },
+   "F14": {
+    "status": "A"
+   },
+   "F15": {
+    "status": "A"
+   },
+   "F16": {
+    "status": "A"
+   },
+   "F17": {
+    "status": "A"
+   },
+   "F18": {
+    "status": "A"
+   },
+   "F19": {
+    "status": "A"
+   },
+   "F20": {
+    "status": "A"
+   },
+   "F21": {
+    "status": "A"
+   },
+   "F22": {
+    "status": "N"
+   },
+   "F23": {
+    "status": "A"
+   },
+   "F24": {
+    "status": "D"
+   },
+   "F25": {
+    "status": "A"
+   },
+   "F26": {
+    "status": "A"
+   },
+   "F27": {
+    "status": "A"
+   },
+   "F28": {
+    "status": "N"
+   },
+   "F29": {
+    "status": "N"
+   },
+   "F30": {
+    "status": "A"
+   },
+   "F31": {
+    "status": "A"
+   },
+   "F32": {
+    "status": "N"
+   },
+   "G01": {
+    "status": "N"
+   },
+   "G02": {
+    "status": "A"
+   },
+   "G03": {
+    "status": "N"
+   },
+   "G04": {
+    "status": "A"
+   },
+   "G05": {
+    "status": "X"
+   },
+   "G06": {
+    "status": "A"
+   },
+   "G07": {
+    "status": "A"
+   },
+   "G08": {
+    "status": "A"
+   },
+   "G09": {
+    "status": "A"
+   },
+   "G10": {
+    "status": "A"
+   },
+   "G11": {
+    "status": "A"
+   },
+   "G12": {
+    "status": "A"
+   },
+   "G13": {
+    "status": "A"
+   },
+   "G14": {
+    "status": "N"
+   },
+   "G15": {
+    "status": "N"
+   },
+   "G16": {
+    "status": "A"
+   },
+   "G17": {
+    "status": "D"
+   },
+   "G18": {
+    "status": "A"
+   },
+   "G19": {
+    "status": "N"
+   },
+   "G20": {
+    "status": "A"
+   },
+   "G21": {
+    "status": "A"
+   },
+   "G22": {
+    "status": "A"
+   },
+   "G23": {
+    "status": "A"
+   },
+   "G24": {
+    "status": "A"
+   },
+   "H01": {
+    "status": "A"
+   },
+   "H02": {
+    "status": "A"
+   },
+   "H03": {
+    "status": "A"
+   },
+   "H04": {
+    "status": "A"
+   },
+   "H05": {
+    "status": "A"
+   },
+   "H06": {
+    "status": "A"
+   },
+   "H07": {
+    "status": "A"
+   },
+   "H08": {
+    "status": "N"
+   },
+   "H09": {
+    "status": "N"
+   },
+   "H10": {
+    "status": "N"
+   },
+   "H11": {
+    "status": "A"
+   },
+   "H12": {
+    "status": "N"
+   },
+   "H13": {
+    "status": "A"
+   },
+   "H14": {
+    "status": "A"
+   },
+   "H15": {
+    "status": "A"
+   },
+   "H16": {
+    "status": "A"
+   },
+   "H17": {
+    "status": "A"
+   },
+   "M01": {
+    "status": "A"
+   },
+   "M02": {
+    "status": "N"
+   },
+   "M03": {
+    "status": "A"
+   },
+   "M04": {
+    "status": "A"
+   },
+   "M05": {
+    "status": "A"
+   },
+   "M06": {
+    "status": "N"
+   },
+   "M07": {
+    "status": "N"
+   },
+   "M08": {
+    "status": "A"
+   },
+   "M09": {
+    "status": "A"
+   },
+   "M10": {
+    "status": "D"
+   },
+   "L01": {
+    "status": "A"
+   },
+   "L02": {
+    "status": "A"
+   },
+   "L03": {
+    "status": "D"
+   },
+   "L04": {
+    "status": "N"
+   },
+   "L05": {
+    "status": "A"
+   },
+   "L06": {
+    "status": "A"
+   },
+   "L07": {
+    "status": "N"
+   },
+   "L08": {
+    "status": "A"
+   },
+   "L09": {
+    "status": "A"
+   },
+   "L10": {
+    "status": "N"
+   },
+   "P01": {
+    "status": "A"
+   },
+   "P02": {
+    "status": "A"
+   },
+   "P03": {
+    "status": "A"
+   },
+   "P04": {
+    "status": "A"
+   },
+   "P05": {
+    "status": "A"
+   },
+   "P06": {
+    "status": "A"
+   },
+   "P07": {
+    "status": "A"
+   },
+   "P08": {
+    "status": "N"
+   },
+   "P09": {
+    "status": "N"
+   },
+   "P10": {
+    "status": "N"
+   },
+   "P11": {
+    "status": "A"
+   },
+   "P12": {
+    "status": "A"
+   },
+   "R01": {
+    "status": "N"
+   },
+   "R02": {
+    "status": "A"
+   },
+   "R03": {
+    "status": "A"
+   },
+   "R04": {
+    "status": "A"
+   },
+   "R05": {
+    "status": "N"
+   },
+   "R06": {
+    "status": "A"
+   },
+   "R07": {
+    "status": "A"
+   },
+   "R08": {
+    "status": "A"
+   },
+   "R09": {
+    "status": "N"
+   },
+   "R10": {
+    "status": "A"
+   },
+   "R11": {
+    "status": "N"
+   },
+   "R12": {
+    "status": "A"
+   },
+   "R13": {
+    "status": "N"
+   },
+   "R14": {
+    "status": "A"
+   },
+   "R15": {
+    "status": "N"
+   },
+   "R16": {
+    "status": "A"
+   },
+   "R17": {
+    "status": "A"
+   },
+   "R18": {
+    "status": "N"
+   },
+   "R19": {
+    "status": "N"
+   },
+   "R20": {
+    "status": "A"
+   },
+   "R21": {
+    "status": "A"
+   },
+   "R22": {
+    "status": "A"
+   },
+   "R23": {
+    "status": "A"
+   },
+   "R24": {
+    "status": "X"
+   }
+  },
+  "result": {
+   "overall": 61.2,
+   "band": "low",
+   "results": {
+    "C04": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    },
+    "C05": {
+     "status": "D",
+     "reason": "Applied or in draft",
+     "locked": false,
+     "problems": []
+    },
+    "C06": {
+     "status": "N",
+     "reason": "Counted as Not Available, because C05 is not met",
+     "locked": true,
+     "problems": []
+    },
+    "C22": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "C27": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    },
+    "C31": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    },
+    "C32": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    },
+    "C38": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    },
+    "C39": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    },
+    "C43": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "C44": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    },
+    "C45": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    },
+    "F01": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    },
+    "F05": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    },
+    "F12": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    },
+    "F19": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    },
+    "F22": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "F26": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    },
+    "F28": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "G01": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "G04": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    },
+    "G08": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    },
+    "G12": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    },
+    "G17": {
+     "status": "D",
+     "reason": "Applied or in draft",
+     "locked": false,
+     "problems": []
+    },
+    "H01": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    },
+    "H05": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    },
+    "H10": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "H13": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    },
+    "M09": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    },
+    "M10": {
+     "status": "D",
+     "reason": "Applied or in draft",
+     "locked": false,
+     "problems": []
+    },
+    "L03": {
+     "status": "D",
+     "reason": "Applied or in draft",
+     "locked": false,
+     "problems": []
+    },
+    "L07": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "P04": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    },
+    "P07": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    },
+    "P10": {
+     "status": "N",
+     "reason": "Not Available",
+     "locked": false,
+     "problems": []
+    },
+    "R02": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    },
+    "R03": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    },
+    "R08": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    },
+    "R21": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    },
+    "R23": {
+     "status": "A",
+     "reason": "",
+     "locked": false,
+     "problems": []
+    }
+   }
+  },
+  "expected": {
+   "status_counts": {
+    "A": 27,
+    "D": 4,
+    "N": 9
+   },
+   "areas": [
+    {
+     "id": "C",
+     "name": "Compliance",
+     "percent": 66.7,
+     "in_place": 8,
+     "applicable": 12,
+     "actions": 3
+    },
+    {
+     "id": "F",
+     "name": "Finance & Accounting",
+     "percent": 71.4,
+     "in_place": 5,
+     "applicable": 7,
+     "actions": 2
+    },
+    {
+     "id": "G",
+     "name": "Governance",
+     "percent": 60,
+     "in_place": 3,
+     "applicable": 5,
+     "actions": 2
+    },
+    {
+     "id": "H",
+     "name": "Human Resource",
+     "percent": 75,
+     "in_place": 3,
+     "applicable": 4,
+     "actions": 1
+    },
+    {
+     "id": "M",
+     "name": "MIS & Technology",
+     "percent": 50,
+     "in_place": 1,
+     "applicable": 2,
+     "actions": 1
+    },
+    {
+     "id": "L",
+     "name": "Leadership & Strategy",
+     "percent": 0,
+     "in_place": 0,
+     "applicable": 2,
+     "actions": 2
+    },
+    {
+     "id": "P",
+     "name": "Program Planning & Management",
+     "percent": 66.7,
+     "in_place": 2,
+     "applicable": 3,
+     "actions": 1
+    },
+    {
+     "id": "R",
+     "name": "Fundraising & Marketing",
+     "percent": 100,
+     "in_place": 5,
+     "applicable": 5,
+     "actions": 0
+    }
+   ],
+   "growth": [
+    {
+     "group": "draft",
+     "actions": 4,
+     "follow_ons": 1,
+     "score_after": 78.3
+    },
+    {
+     "group": "law",
+     "actions": 3,
+     "follow_ons": 0,
+     "score_after": 84.6
+    },
+    {
+     "group": "donor",
+     "actions": 3,
+     "follow_ons": 0,
+     "score_after": 90.6
+    },
+    {
+     "group": "good",
+     "actions": 2,
+     "follow_ons": 0,
+     "score_after": 100
+    }
+   ],
+   "actions": [
+    {
+     "id": "C05",
+     "finding": "80G approval: applied or in draft, not final yet",
+     "todo": "Follow up until it is final, then mark it Available.",
+     "group": "draft",
+     "must_have": true,
+     "gain": 1,
+     "follow_on_gain": 1,
+     "follow_ons": [
+      "C06"
+     ]
+    },
+    {
+     "id": "C22",
+     "finding": "TDS is not filed for the current year",
+     "todo": "Deposit pending TDS and file the quarterly returns with your accountant.",
+     "group": "law",
+     "must_have": true,
+     "gain": 1,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "P10",
+     "finding": "Photos and stories are used without written consent",
+     "todo": "Use a consent form. A guardian signs for children.",
+     "group": "law",
+     "must_have": false,
+     "gain": 4.2,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "C43",
+     "finding": "The PoSH report is not filed with the District Officer",
+     "todo": "File it by 31 January, even if there were no complaints.",
+     "group": "law",
+     "must_have": false,
+     "gain": 1,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "M10",
+     "finding": "IT policy: applied or in draft, not final yet",
+     "todo": "Follow up until it is final, then mark it Available.",
+     "group": "draft",
+     "must_have": false,
+     "gain": 6.3,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "G01",
+     "finding": "No governance manual",
+     "todo": "Write Board roles, terms and meeting rules, and get them approved.",
+     "group": "donor",
+     "must_have": false,
+     "gain": 2.5,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "G17",
+     "finding": "Conflict of interest policy: applied or in draft, not final yet",
+     "todo": "Follow up until it is final, then mark it Available.",
+     "group": "draft",
+     "must_have": false,
+     "gain": 2.5,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "F22",
+     "finding": "Bank balances are not matched for the last 6 months",
+     "todo": "Reconcile every account now, then every month.",
+     "group": "donor",
+     "must_have": false,
+     "gain": 1.8,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "F28",
+     "finding": "No half-yearly check of transactions by the Board",
+     "todo": "Name a Board member or internal auditor to check every 6 months.",
+     "group": "donor",
+     "must_have": false,
+     "gain": 1.8,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "L03",
+     "finding": "Strategy approved: applied or in draft, not final yet",
+     "todo": "Follow up until it is final, then mark it Available.",
+     "group": "draft",
+     "must_have": false,
+     "gain": 6.3,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "L07",
+     "finding": "The Board does not review strategy twice a year",
+     "todo": "Put it on the agenda of two Board meetings.",
+     "group": "good",
+     "must_have": false,
+     "gain": 6.3,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "H10",
+     "finding": "Staff were not appraised in the last year",
+     "todo": "Fix an appraisal month and use one form for all.",
+     "group": "good",
+     "must_have": false,
+     "gain": 3.1,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    }
+   ]
+  }
+ },
+ "first": {
+  "today": "2026-12-23",
+  "profile": {
+   "legal": "Trust",
+   "employees": "24",
+   "fc": "Yes",
+   "gst": "No",
+   "adviser": "No"
+  },
+  "answers": {
+   "S01": {
+    "status": "A",
+    "link": "https://example.org"
+   },
+   "S02": {
+    "status": "N"
+   },
+   "S03": {
+    "status": "N"
+   },
+   "S04": {
+    "status": "A"
+   },
+   "S05": {
+    "status": "N"
+   },
+   "S06": {
+    "status": "A"
+   },
+   "S07": {
+    "status": "A"
+   },
+   "S08": {
+    "status": "A",
+    "link": "Sample links"
+   },
+   "S09": {
+    "status": "N"
+   },
+   "S10": {
+    "status": "A"
+   }
+  },
+  "result": {
+   "overall": 60,
+   "band": "low",
+   "results": {
+    "S01": {
+     "status": "A",
+     "locked": false,
+     "reason": "",
+     "needsLink": false
+    },
+    "S02": {
+     "status": "N",
+     "locked": false,
+     "reason": "",
+     "needsLink": false
+    },
+    "S03": {
+     "status": "N",
+     "locked": false,
+     "reason": "",
+     "needsLink": false
+    },
+    "S04": {
+     "status": "A",
+     "locked": false,
+     "reason": "",
+     "needsLink": false
+    },
+    "S05": {
+     "status": "N",
+     "locked": false,
+     "reason": "",
+     "needsLink": false
+    },
+    "S06": {
+     "status": "A",
+     "locked": false,
+     "reason": "",
+     "needsLink": false
+    },
+    "S07": {
+     "status": "A",
+     "locked": false,
+     "reason": "",
+     "needsLink": false
+    },
+    "S08": {
+     "status": "A",
+     "locked": false,
+     "reason": "",
+     "needsLink": false
+    },
+    "S09": {
+     "status": "N",
+     "locked": false,
+     "reason": "",
+     "needsLink": false
+    },
+    "S10": {
+     "status": "A",
+     "locked": false,
+     "reason": "",
+     "needsLink": false
+    }
+   }
+  },
+  "expected": {
+   "status_counts": {
+    "A": 6,
+    "N": 4
+   },
+   "areas": [
+    {
+     "id": "web",
+     "name": "Website",
+     "percent": 57.1,
+     "in_place": 4,
+     "applicable": 7,
+     "actions": 3
+    },
+    {
+     "id": "social",
+     "name": "Social media",
+     "percent": 66.7,
+     "in_place": 2,
+     "applicable": 3,
+     "actions": 1
+    }
+   ],
+   "growth": [],
+   "actions": [
+    {
+     "id": "S02",
+     "finding": "The website was not updated in the last 30 days",
+     "todo": "Add one update, event or photo every month.",
+     "group": "good",
+     "must_have": false,
+     "gain": 10,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "S03",
+     "finding": "Registration, 12A/12AB and 80G are not shown",
+     "todo": "Add a page with these numbers and dates.",
+     "group": "good",
+     "must_have": false,
+     "gain": 10,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "S05",
+     "finding": "No annual report or audited accounts to read",
+     "todo": "Upload the latest report and audited accounts as PDFs.",
+     "group": "good",
+     "must_have": false,
+     "gain": 10,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    },
+    {
+     "id": "S09",
+     "finding": "Pages are not posted to twice a month",
+     "todo": "Plan 2 posts a month and share them on every page.",
+     "group": "good",
+     "must_have": false,
+     "gain": 10,
+     "follow_on_gain": 0,
+     "follow_ons": []
+    }
+   ]
+  }
+ }
+}

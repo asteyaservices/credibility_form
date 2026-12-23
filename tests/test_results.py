@@ -307,29 +307,6 @@ def test_default_quarters_by_priority():
     assert [R.default_quarter({"priority": p}) for p in ["Critical", "High", "Medium", "Low", None]] == [1, 2, 3, 4, 0]
 
 
-def test_csv_cells_cannot_run_as_formulas():
-    assert R.csv_safe("=SUM(A1)") == "'=SUM(A1)"
-    assert R.csv_safe("-5") == "'-5"
-    assert R.csv_safe("@x") == "'@x"
-    assert R.csv_safe("C04") == "C04"
-    assert R.csv_safe(1.5) == 1.5
-
-
-def test_report_escapes_user_text():
-    _, base, gaps, issues = analyse("first", first_look({"S01"}))
-    html = R.report_html({
-        "org": "<script>alert(1)</script> & Co", "form_name": "First look", "submitted": date(2026, 12, 23),
-        "score": base["raw"], "band": base["band"], "finding": ["One <b>sentence</b>."], "coverage": "Scored on 10 questions.",
-        "critical": "x", "backed": "", "areas": R.areas("first", base),
-        "issues": [{"label": i["id"], "text": i["text"], "priority": None, "action": "", "holds_back": i["holds_back"]} for i in issues],
-        "plan": None, "invite": "Take the Quick diagnostic",
-    })
-    assert "<script>" not in html and "&lt;script&gt;" in html
-    assert "<b>sentence</b>" not in html
-    assert "@page" in html and "A4" in html
-    assert not re.search(r"\b(green|amber|red|yellow|traffic)\b", html, re.I)
-
-
 def test_question_bank_overlay(tmp_path, monkeypatch):
     bank = tmp_path / "question_bank.json"
     bank.write_text('[{"id": "C04", "priority": "critical", "evidence": "12AB order", "step": "Apply on the portal"}]',
@@ -361,7 +338,39 @@ def test_every_gap_has_a_fix_summary():
     assert "Fix question 1 first." in next(g for g in gaps if g["id"] == "S03")["fix"]["steps"]
 
 
-def test_csv_has_how_to_fix():
-    _, base, gaps, issues = analyse("first", first_look({"S01"}))
-    rows = R.csv_rows("first", issues, gaps, {"web": "Website", "social": "Social media"})
-    assert rows and all(r["How to fix"] for r in rows)
+# ---------- Report (PDF of the Score dashboard) ----------
+
+def _dashboard_pdf(monkeypatch, form, org="Seva Trust"):
+    """The PDF of a test-data dashboard, written uncompressed so its text can be searched."""
+    import json
+
+    import dashboard_logic as D
+    import report
+    from conftest import ROOT
+
+    class Plain(report._PDF):
+        def __init__(self, title):
+            super().__init__(title)
+            self.set_compression(False)
+
+    monkeypatch.setattr(report, "_PDF", Plain)
+    t = json.loads((ROOT / "dashboard_test_data.json").read_text(encoding="utf-8"))[form]
+    qs = {"first": FIRST_LOOK, "quick": QUICK, "detailed": QUESTIONS}[form]
+    d = D.analyse(form, t["result"], qs, R.MODULES, D.load_items())
+    pdf = report.report_pdf(d, org, "Detailed diagnostic", "23 Dec 2026", D.tiles(d, t["answers"], t["profile"], t["today"]))
+    return d, pdf
+
+
+def test_pdf_has_every_action_and_the_closing_line(monkeypatch):
+    d, pdf = _dashboard_pdf(monkeypatch, "detailed")
+    assert pdf[:5] == b"%PDF-"
+    text = pdf.decode("latin-1")
+    assert "Action plan" in text and "48 actions, most important first." in text
+    for a in d["actions"]:  # the first words of every finding (lines may wrap later on)
+        assert " ".join(a["finding"].split()[:2]) in text, a["id"]
+    assert "No document has been checked." in text and "Expires 22 Apr 2027. Renewal is due now" in text
+
+
+def test_pdf_survives_text_outside_the_basic_font(monkeypatch):
+    _, pdf = _dashboard_pdf(monkeypatch, "quick", org="सेवा ट्रस्ट – “Seva”")
+    assert pdf[:5] == b"%PDF-"

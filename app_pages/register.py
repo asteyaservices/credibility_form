@@ -6,6 +6,7 @@ import streamlit as st
 import auth
 import auth_ui
 import db
+import ui
 
 owner = os.getenv("ASSESSMENT_OWNER") or "Asteya Services"
 contact = os.getenv("CONTACT_EMAIL")
@@ -48,8 +49,8 @@ def create_account() -> None:
         except db.EmailTaken:
             errors["reg_email"] = "This email ID is already registered. Use Sign in instead."
         else:
-            st.session_state.user = {"id": uid, "name": name, "email": email, "phone": phone,
-                                     "org_name": org, "role": "ngo"}
+            ui.sign_in_as({"id": uid, "name": name, "email": email, "phone": phone,
+                           "org_name": org, "role": "ngo"})
     st.session_state.reg_errors = errors
 
 

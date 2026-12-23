@@ -14,11 +14,15 @@ from questions import MODULES
 user = ui.user()
 
 # Which form: set by the home page, or picked here.
+# After a page refresh the session is new, so the form and section are read back from the address.
 if "form_pick" not in st.session_state:
-    st.session_state.form_pick = st.session_state.get("form_choice", "first")
+    url_form = st.query_params.get("form")
+    st.session_state.form_pick = st.session_state.get("form_choice") or (url_form if url_form in ui.FORMS else "first")
 form = st.segmented_control("Form", list(ui.FORMS), format_func=lambda k: ui.FORMS[k]["name"],
                             key="form_pick", required=True, label_visibility="collapsed")
 st.session_state.form_choice = form
+if st.query_params.get("form") != form:
+    st.query_params["form"] = form
 
 qs = ui.questions_for(form)
 answers = ui.answers(form)
@@ -53,6 +57,7 @@ def submit() -> None:
         first_missing = next(q for q in qs if q["id"] == r["unanswered"][0])
         if form != "first":
             st.session_state[f"goto_{form}"] = first_missing["module"]
+        st.session_state["focus_q"] = first_missing["id"]  # scroll to it and outline it
         st.rerun()
     snapshot = {"answers": stored, "profile": ui.profile(), "today": ui.today(),
                 "version": results.question_set_version()}
@@ -70,6 +75,8 @@ def submit_note() -> str:
 
 
 if form == "first":
+    if "section" in st.query_params:
+        del st.query_params["section"]
     st.space("small")
     for i, q in enumerate(qs):
         ui.question_card(form, q, result["results"][q["id"]], i + 1, todo and q["id"] in missing)
@@ -86,11 +93,16 @@ modules = [m for m in MODULES if any(q["module"] == m["id"] for q in qs)]
 sections = ["profile"] + [m["id"] for m in modules]
 sec_key = f"section_{form}"
 goto = st.session_state.pop(f"goto_{form}", None)
-if goto:
+if goto in sections:
     st.session_state[sec_key] = goto
-elif sec_key not in st.session_state:  # open the first section with unanswered questions
+elif st.session_state.get(sec_key) not in sections and st.query_params.get("section") in sections:
+    st.session_state[sec_key] = st.query_params["section"]
+elif st.session_state.get(sec_key) not in sections:  # open the first section with unanswered questions
     pending = next((m["id"] for m in result["modules"] if m["pending"]), modules[0]["id"])
     st.session_state[sec_key] = pending if ui.profile_done(profile) else "profile"
+section = st.session_state[sec_key]
+if st.query_params.get("section") != section:
+    st.query_params["section"] = section
 
 counts = {}
 for m in modules:
@@ -118,8 +130,14 @@ nav, body = st.columns([1, 2.9], gap="large")
 with nav:
     with st.container(border=True, key="card_nav", gap=None):
         st.html('<div class="nav-title">SECTIONS</div>')
-        section = st.radio("Section", sections, format_func=section_label, key=sec_key,
-                           label_visibility="collapsed", width="stretch")
+        # One button per section, not a radio: the labels carry live answer counts, and a radio loses
+        # its selection when an option's label changes (it then fell back to Organisation details).
+        # The open section lives in plain session state, so answering can never move it.
+        for s in sections:
+            st.button(section_label(s), key=f"nav_{form}_{s}", on_click=go, args=(s,), type="tertiary",
+                      width="stretch")
+        st.html(f"<style>.st-key-nav_{form}_{section} button {{ background: #efeafd; }}"
+                f".st-key-nav_{form}_{section} button p {{ color: #2a1f7a; font-weight: 600; }}</style>")
 
 # Moving to another section starts at its top, not where the last one was scrolled to
 # (unless the dashboard's "Update this answer" asked for one question: that one is scrolled to below)

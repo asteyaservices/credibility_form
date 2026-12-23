@@ -1,0 +1,191 @@
+﻿id,level,short_name,finding_when_missing,what_to_do
+C01,1,Registration certificate,"No valid registration certificate, or the Society renewal is pending",Get a certified copy from the Registrar. Societies: file the pending renewal.
+C02,1,Trust Deed / MoA / Bye-laws,The founding document is not on file,"Get a certified copy of the latest registered version, with all amendments."
+C03,1,Charitable objects,The objects clause does not match a recognised charitable purpose,Ask your CA to review the objects clause and amend the document if needed.
+C04,1,12AB registration,"No valid 12AB, so income is not protected from tax",Apply or renew on the income-tax portal with your CA.
+C05,1,80G approval,"No valid 80G, so donors get no tax deduction",Apply or renew on the income-tax portal with your CA.
+C06,1,Donation statement (Form 10BD / 113),The yearly donation statement is not filed,File it with donor names and PAN. It is due by 31 May.
+C07,1,Donor certificates (Form 10BE),Donors have not received their tax certificates,Download the certificates after filing the donation statement and email them to donors.
+C08,2,NGO Darpan ID,Not registered on NGO Darpan,Register on the NGO Darpan portal and note the unique ID.
+C09,2,Darpan profile up to date,The Darpan profile is out of date,"Update Board members, address and activities on the portal."
+C10,1,PAN of the organisation,The NGO's own PAN is not on file,"Apply for a PAN, or get a reprint if it is lost."
+C11,1,FCRA registration,No valid FCRA registration while receiving foreign funds,Stop accepting foreign money and take advice on registration or renewal now.
+C12,1,FC admin cost within 20%,"Admin spending from foreign funds is above 20%, or not worked out",Work out the FC admin share with your accountant and bring it to 20% or less.
+C13,1,MHA approval for higher admin cost,No Ministry approval for admin cost above 20%,Take FCRA advice on the excess and keep the approval letter on file.
+C14,1,FCRA annual return (FC-4),The yearly FC-4 return is not filed,File FC-4 with audited FC accounts. It is due by 31 December.
+C15,1,FC accounts on the website,Foreign fund accounts are not published,Put the FC receipts and audited FC accounts on the website.
+C16,1,FC-6A: name or address change,A name or address change was not reported,File FC-6A on the FCRA portal.
+C17,1,FC-6B: change of objects,A change of nature or objects was not reported,File FC-6B on the FCRA portal.
+C18,1,FC-6C: bank account change,The designated FCRA bank change was not reported,File FC-6C on the FCRA portal.
+C19,1,FC-6D: utilisation account,The FCRA utilisation account was not reported,File FC-6D on the FCRA portal.
+C20,1,FC-6E: Board change,A change in key members was not reported,File FC-6E on the FCRA portal.
+C21,1,TAN,"No TAN, so tax cannot be deducted at source",Apply for a TAN online.
+C22,1,TDS returns,TDS is not filed for the current year,Deposit pending TDS and file the quarterly returns with your accountant.
+C23,1,Professional Tax registration,Not registered for Professional Tax,"Register with the State, or mark NA if your State does not levy it."
+C24,1,Professional Tax payments,Professional Tax is not deducted or paid,"Deduct it from eligible salaries, pay it and keep the challans."
+C25,1,GST registration,Not registered for GST though receipts are above the limit,Register on the GST portal with your CA.
+C26,1,External auditor appointed,No auditor appointed by the Board,Pass a Board resolution and issue the appointment letter.
+C27,2,Last year's audit,The audit was not completed on time,Set a closing calendar with the auditor so that accounts are ready by June.
+C28,1,Audit report filed (Form 10B / 112),The audit report is not filed with Income Tax,Ask your CA to file it online and share the acknowledgement.
+C29,1,85% of income spent,"Less than 85% of income was spent, or it is not worked out",Work out the percentage and plan spending before March.
+C30,1,Form 10 for unspent income,No filing for income kept for later use,"File Form 10 / 109 with your CA, naming the purpose."
+C31,1,Income-tax return,The income-tax return is not filed,File the return with your CA and record Board approval.
+C32,1,Minimum wages,Some full-time staff may be paid below minimum wage,Compare every salary with the latest State notification and correct it.
+C33,1,Provident Fund,PF is not in place for 20 or more staff,Register with EPFO and start monthly payments.
+C34,1,ESI,Eligible staff are not covered by ESI,Register with ESIC and start monthly payments.
+C35,1,Department licence,The licence needed for your type of work is missing,List the licences your programs need and apply to each department.
+C36,2,Annual report published,Last year's annual report is not published,Publish it with audited accounts and donor details by 30 October.
+C37,2,CSR-1 registration,"No CSR-1 number, so companies cannot give CSR funds",File Form CSR-1 on the MCA portal.
+C38,1,PoSH policy,No Board-approved PoSH policy,Adopt a policy at the next Board meeting and share it with staff.
+C39,1,PoSH committee,"No PoSH committee, or no complaint contact",Form the committee with an external member and give it an email ID and phone number.
+C40,1,PoSH awareness,Staff and partners are not trained on PoSH,Hold one session now and repeat it yearly. Keep the attendance sheet.
+C41,1,PoSH posters,PoSH posters are not displayed,Display posters with the committee's contact details.
+C42,3,PoSH committee meeting,No PoSH meeting last quarter with enough members,Fix quarterly dates and record attendance.
+C43,1,PoSH annual report,The PoSH report is not filed with the District Officer,"File it by 31 January, even if there were no complaints."
+C44,2,Child Protection policy,No Board-approved Child Protection policy,Adopt a policy at the next Board meeting and share it with staff.
+C45,2,Child Protection committee,"No Child Protection committee, or no complaint contact",Form the committee and give it an email ID and phone number.
+C46,2,Child Protection awareness,Staff and partners are not trained on child protection,Hold one session now and repeat it yearly. Keep the attendance sheet.
+C47,3,Child Protection posters,Child protection posters are not displayed,Display posters with Childline 1098 and your contact details.
+C48,3,Child Protection meeting,No committee meeting last quarter with enough members,Fix quarterly dates and record attendance.
+C50,1,AOC-4 filing,Financial statements are not filed with the Registrar,File AOC-4 through your CA or company secretary.
+C51,1,MGT-7 filing,The annual return is not filed with the Registrar,File MGT-7 / 7A through your CA or company secretary.
+C52,1,ADT-1 filing,The auditor's appointment is not reported to the Registrar,File ADT-1 through your CA or company secretary.
+F01,2,Finance manual,No Board-approved finance manual,"Write approval limits, purchase and payment rules, and get Board approval."
+F02,1,Accounts in Tally,Tally entries are not up to date,Clear pending entries and set a weekly closing day.
+F03,1,Manual books of accounts,Manual books are incomplete,"Complete the cash book, ledger and journal, or move to Tally."
+F04,1,Books at registered office,Books are not kept at the registered office,"Move the books there, or record the other location as the rules require."
+F05,1,10 years of books,Books are not available for the last 10 years,"List the missing years, recover or scan them, and store them safely."
+F06,1,"No cash donation above Rs 2,000","Cash donations above Rs 2,000 were received","Accept larger donations only by bank, cheque or UPI."
+F07,1,No anonymous donations,Donations were received without donor details,Record name and address for every donation. Ask your CA about the tax.
+F08,1,Staff registers,"Attendance, leave or salary registers are not current",Update all registers now and check them every month.
+F09,2,Asset and purchase records,"Asset register, budgets or quotation files are incomplete",Update the asset register and file quotations with each purchase.
+F10,3,Standard payment formats,"No standard voucher, claim and advance formats",Adopt one set of formats and use it for every payment.
+F11,2,Approval limits followed,Some recent transactions broke the approval limits,Review the last 6 months and get exceptions approved and recorded.
+F12,2,Purchase policy,"No purchase policy, or the last purchase did not follow it",Write quotation and approval rules and apply them to the next purchase.
+F13,2,Licensed software and backup,Accounting software is unlicensed or not backed up weekly,Buy the licence and set a weekly backup to a second place.
+F14,2,Program-wise accounts,Spending cannot be reported program by program,Create a cost centre for each program and donor.
+F15,1,Numbered receipts,Receipts are not pre-numbered or not up to date,Use numbered receipts for every rupee received.
+F16,2,Petty cash control,Petty cash is above the limit or not checked,"Keep it below Rs 10,000 and do a surprise check every month."
+F17,3,Cash below 15%,Too many payments are made in cash,Move regular payments to bank transfer and track the share each quarter.
+F18,2,Bank payments for salaries,Salaries or regular bills are paid in cash,Pay all salaries and regular bills by bank transfer or cheque.
+F19,2,Vouchers and bills,"Payments lack a bill, voucher or approval",Pay only against a bill and an approved voucher.
+F20,1,Separate FC bank account,Foreign and local funds are not kept apart,Keep foreign money only in the FCRA accounts.
+F21,2,Two bank signatories,Payments do not need two signatories,Pass a Board resolution and update the bank mandate.
+F22,2,Bank reconciliation,Bank balances are not matched for the last 6 months,"Reconcile every account now, then every month."
+F23,1,No sub-granting of FC funds,Foreign funds were passed to another organisation,Stop the transfers and take FCRA advice.
+F24,3,Annual budget approved,The budget was not approved before the year began,Present next year's plan and budget to the Board before 31 March.
+F25,2,Quarterly finance report,The Board does not see a quarterly finance report,Present planned against actual spending at each Board meeting.
+F26,2,Donation register,Donor PAN and address records are incomplete,Collect the missing details and link every receipt to the register.
+F27,2,Donor budgets spent as agreed,Less than 90% of donor budgets were spent as agreed,Review spending monthly and get written approval for changes.
+F28,2,Internal finance check,No half-yearly check of transactions by the Board,Name a Board member or internal auditor to check every 6 months.
+F29,2,Bill-to-beneficiary trail,An expense cannot be followed from bill to beneficiary,"File bill, voucher, payment and beneficiary acknowledgement together."
+F30,2,Share spent on beneficiaries,The share spent on beneficiaries is not worked out,Work it out from last year's audited accounts.
+F31,2,Expense linked to donor and program,Expenses cannot be traced to a program and donor,Write the program and donor on every voucher.
+F32,2,Proof of program spending,"No photos, lists or reports behind program spending","Attach photos, beneficiary list and report to each program expense."
+G01,2,Governance manual,No governance manual,"Write Board roles, terms and meeting rules, and get them approved."
+G02,3,Manual shared with Board,Board members have no copy of the manual,Email it to every member and record the date.
+G03,3,Board training,Board members have not attended governance training,Arrange one orientation this year.
+G04,2,Board profiles and KYC,"Profiles, PAN or Aadhaar are missing for some members",Collect them from every current member and store them securely.
+G05,3,New member induction,The newest member was not inducted within a month,Use a simple induction list and complete it within a month of joining.
+G06,3,Board size,The Board does not have the recommended number of members,Check your constitution and fill vacancies.
+G07,3,Gender balance,Less than one third are from the less represented gender,Plan the next Board appointments to correct this.
+G08,2,Independent members,Fewer than 2 Board members are independent,Bring in members with no family link to others.
+G09,3,Mix of expertise,The Board lacks a mix of professions,"Look for finance, law or program skills in the next appointment."
+G10,2,Board roles defined,Office bearers' roles are not written down,Pass a Board resolution that defines each role.
+G11,2,CEO role and letter,The CEO's role or appointment letter is missing,Define the role by resolution and issue the letter.
+G12,2,Quarterly Board meetings,Board meetings or attendance fall short,Meet every quarter with 66% attendance and sign the minutes.
+G13,3,8 days' meeting notice,Notice and agenda are not sent 8 days ahead,Send both at least 8 days before each meeting.
+G14,3,Board meeting calendar,No yearly calendar of Board meetings,Fix all dates for the year at the next meeting.
+G15,3,Minutes within 7 days,Minutes are not shared within 7 working days,Give one person the job of sending minutes.
+G16,3,Discussions in minutes,Minutes record only decisions,Note the main views and discussion as well.
+G17,2,Conflict of interest policy,No approved conflict of interest policy,Adopt a policy and collect a yearly declaration from each member.
+G18,3,Board responsibilities,Members have no assigned areas,"Assign finance, HR, compliance and other areas by name."
+G19,3,Second line leader,No second line leader is named,"Name one by resolution, with a role and a development plan."
+G20,1,Annual General Body Meeting,The Annual General Body Meeting was not held,Hold it within your State's time limit and keep the minutes.
+G21,3,External adviser,The planned external adviser is not on board,Finalise the person and issue an engagement letter.
+G22,3,Adviser's tasks,The external adviser has no assigned tasks,Agree 2 or 3 tasks in writing.
+G23,2,Board credit score declaration,No declaration that all members score 750 or above,Collect one signed declaration for the whole Board.
+G24,2,Board clean record declaration,No declaration that members have no conviction or framed charges,Collect one signed declaration for the whole Board.
+H01,2,HR policy,No Board-approved HR policy shared with staff,Adopt a policy and share it with all staff.
+H02,3,HR policy coverage,The HR policy leaves out key topics,"Add the missing topics, such as leave, safety and promotion."
+H03,3,Travel policy,No staff travel policy,Write limits and a claim format.
+H04,3,Job descriptions,Some positions have no job description,Write one page for each position and share it.
+H05,1,Appointment letters,Some staff have no appointment letter,Issue letters to every person on payroll.
+H06,3,Recruitment process,The last vacancy did not follow the process,"Record advert, shortlist, interview and approval for each hire."
+H07,3,New joiner documents,New joiners' documents are incomplete,"Collect certificates, PAN and bank details before joining."
+H08,3,Induction checklist,No induction checklist,Make a one-page checklist.
+H09,3,Last joiner inducted,The last joiner was not inducted,Complete the induction and file the signed checklist.
+H10,3,Yearly appraisal,Staff were not appraised in the last year,Fix an appraisal month and use one form for all.
+H11,3,Pay scales,No approved pay scales,Set grades and ranges that match the organisation chart.
+H12,3,Staff training,"No training plan, or staff were not trained this year",Plan at least one training for each staff member.
+H13,2,Personnel files,Some staff have no complete personnel file,Open a file for each person and add the missing papers.
+H14,3,Staff turnover below 20%,"Staff turnover is 20% or higher, or not worked out",Study exit reasons and act on the main ones.
+H15,1,Holiday list,No signed holiday list for the year,"Prepare it as per State law, sign it and display it."
+H16,1,Salaries on time,Last month's salaries were late,Pay by the 7th and plan cash flow for it.
+H17,2,Exit process,"No exit process, or it was not followed","Record handover, exit interview and final settlement."
+M01,2,Licensed software,"Unlicensed software, or no system for data",Get licences. Many vendors have NGO offers.
+M02,3,Program data system,The system does not fit the program or catch duplicates,Add the missing fields and a duplicate check.
+M03,3,Data training,Field staff are not trained on the system,Hold one session for everyone who enters data.
+M04,3,Data up to date,Program data is not up to date,Clear the backlog and set a weekly entry day.
+M05,3,Reports in use,System reports are not used for monitoring,Use one standard report for the team and donors.
+M06,3,Quarterly progress check,Progress is not checked against targets,Review targets and results every quarter.
+M07,3,Findings to the Board,Data findings do not reach the ED or Board,Send a one-page summary every quarter.
+M08,3,IT person,No one is responsible for IT,"Assign one person for devices, access and backup."
+M09,2,Digital documents,Critical documents are not all in digital form,Scan them into one backed-up folder.
+M10,2,IT policy,No Board-approved IT policy,"Cover access, passwords, privacy and backup, and get approval."
+L01,3,Funding for the ED,No funding source for a full-time ED,Add the position to upcoming proposals.
+L02,3,Full-time ED,No full-time Executive Director with a letter,"Appoint one and issue the letter, or mark NA if not needed."
+L03,3,Strategy approved,No Board-approved strategy,Hold a planning day with the Board and approve a 3-year plan.
+L04,3,Strategy published,The strategy is not shared with stakeholders,"Share a short version with staff, donors and on the website."
+L05,3,"Vision, mission, values","Vision, mission and values are not written",Write and approve all three.
+L06,3,Vision displayed,"Vision, mission and values are not displayed",Display them in the office.
+L07,3,Half-yearly strategy review,The Board does not review strategy twice a year,Put it on the agenda of two Board meetings.
+L08,3,External meetings,Fewer than 2 external meetings last quarter,"Plan 2 donor, partner or government meetings each quarter."
+L09,3,Network meetings,Fewer than 2 network meetings this year,Join one network in your cause area.
+L10,3,Second line exposure,The second line leader had no training or forum in 6 months,Send them to one training or forum.
+P01,3,Program Manager budgeted,Program Manager is not in the donor budget,Include the position in every proposal.
+P02,3,Program Manager appointed,The Program Manager position is vacant,Fill it and issue the letter.
+P03,3,Community planning,Programs are planned without the community,Hold a planning meeting with the people you serve.
+P04,2,Indicators and monitoring,Projects have no indicators or monitoring plan,Set 3 to 5 indicators for each project.
+P05,3,Report template,No standard program report,Adopt one monthly or quarterly template.
+P06,2,Donor reports on time,Donor reports are not sent as agreed,Make a calendar of report dates for each donor.
+P07,2,Beneficiary records,Beneficiary records are not kept by program and year,Bring all lists into one format.
+P08,3,Feedback format,No way for beneficiaries to give feedback,Start with a short form or a phone number.
+P09,3,Yearly feedback,No beneficiary feedback collected this year,Hold group discussions and write down the findings.
+P10,1,Beneficiary consent,Photos and stories are used without written consent,Use a consent form. A guardian signs for children.
+P11,3,Yearly program review,No yearly program review,Hold one review and planning meeting each year.
+P12,3,Impact documented,Results and learning are not documented,Write one page for each program every quarter.
+R01,3,Fundraising plan,No fundraising policy or plan,"Write yearly targets, donor types and ethics rules."
+R02,3,Fundraising person,No one is responsible for fundraising,Assign one person.
+R03,2,Website,"No working website, or it is not updated monthly",Fix the site and add one update every month.
+R04,3,Social media profiles,Fewer than 3 social media profiles,Open official pages on 3 platforms.
+R05,3,Regular posts,Fewer than 2 posts a month on each platform,Plan 2 posts a month and share them on every page.
+R06,3,Program brochures,No current brochures,Make a one-page flyer for each program.
+R07,3,Visiting cards and standee,No professional display materials,"Print letterhead, cards and one standee."
+R08,2,Donor database,No single list of past and present donors,Bring all donors into one sheet.
+R09,3,New donor prospects,Fewer than 6 new prospects this year,Add one new prospect every two months.
+R10,3,Institutional donor meetings,Fewer than 6 institutional donors met this year,Book one meeting every two months.
+R11,3,50 local donors met,Fewer than 50 local donors met this year,Use events and Board contacts. Aim for one a week.
+R12,3,Donation product,No ready giving option for any program,"Create one, such as a fixed amount for one child's need."
+R13,3,Rs 5 lakh from local donors,Less than Rs 5 lakh raised from local donors,Set monthly targets and run one campaign.
+R14,3,3 concept notes,Fewer than 3 concept notes,Write 2 pages for each top program.
+R15,3,3 standard proposals,Fewer than 3 ready proposals,Expand the concept notes into full proposals.
+R16,3,Organisation presentation,No current presentation,Make a 10-slide presentation and update it twice a year.
+R17,3,Fundraising event,The leader attended no fundraising event this year,Attend one event or forum.
+R18,3,Giving platform,Not listed on any giving platform,"Apply to one, such as GiveIndia or GlobalGiving."
+R19,2,Accreditation,No outside accreditation,"Apply to one, such as GuideStar India or Credibility Alliance."
+R20,3,Contact with every donor,Some existing donors were not contacted this year,Call or email every donor at least once.
+R21,2,Thank you within a week,Receipts and thanks are not sent within a week,Use a ready email and send it with the receipt.
+R22,2,Donor queries answered,Donor queries wait more than a week,Give one person the donor inbox.
+R23,2,Ready for donor checks,Documents are not ready for a donor visit,Keep one folder with all current documents.
+R24,3,Volunteers,"No volunteer policy, or fewer than 2 volunteers",Write a one-page policy and engage 2 skilled volunteers.
+S01,3,Working website,No working website,Get a domain in the NGO's name and a simple website.
+S02,3,Updated in 30 days,The website was not updated in the last 30 days,"Add one update, event or photo every month."
+S03,3,Registration details shown,"Registration, 12A/12AB and 80G are not shown",Add a page with these numbers and dates.
+S04,3,Board members named,Visitors cannot see who runs the NGO,Add the names and roles of Board members.
+S05,3,Annual report and accounts,No annual report or audited accounts to read,Upload the latest report and audited accounts as PDFs.
+S06,3,Programs with results,Programs are not shown with results and photos,"Add one page for each program, with numbers and photos."
+S07,3,Contact details,"Address, phone or official email is missing",Add all three to the page footer.
+S08,3,3 social media profiles,Fewer than 3 social media profiles,Open official pages on 3 platforms.
+S09,3,2 posts a month,Pages are not posted to twice a month,Plan 2 posts a month and share them on every page.
+S10,3,Same name and logo,Social pages do not match or link to the website,"Use the same name and logo, and add the website link."

@@ -1,5 +1,6 @@
 """Score dashboard pages with Streamlit's AppTest, against the in-memory fake database (no MySQL needed)."""
 
+import json
 import os
 import sys
 from datetime import datetime
@@ -60,80 +61,106 @@ def html(at: AppTest) -> str:
     return " ".join(str(h.proto.body) for h in at.get("html"))
 
 
-def test_your_result_tab_first_look():
+def submit_sample(user: dict, form: str) -> int:
+    """Submit the answers of dashboard_test_data.json, with its organisation details and date."""
+    t = json.loads((ROOT / "dashboard_test_data.json").read_text(encoding="utf-8"))[form]
+    for qid, a in t["answers"].items():
+        fake_db.save_answer(user["id"], form, qid, a)
+    qs = {"first": FIRST_LOOK, "quick": QUICK, "detailed": QUESTIONS}[form]
+    snap = {"answers": t["answers"], "profile": t["profile"], "today": t["today"]}
+    return fake_db.save_submission(user["id"], form, R.run(form, qs, snap), len(qs), snapshot=snap)
+
+
+def act_rows(at: AppTest, form: str) -> list[str]:
+    return [b.key.removeprefix(f"upd_{form}_") for b in at.button if b.key and b.key.startswith(f"upd_{form}_")]
+
+
+def test_detailed_dashboard_shows_every_section_in_order():
     u = make_user()
-    submit(u, "first", first_look({"S01", "S02", "S03", "S04", "S05"}))
+    submit_sample(u, "detailed")
+    at = open_dashboard(u, form="detailed")
+    h = html(at)
+    order = ["Score dashboard", "66.9%", "Below 75%", "Needs work: 8.1 points short of 75%", "Must-have documents",
+             "Expires 22 Apr 2027. Renewal is due now", "Score by area", "How the score can grow", "Action plan",
+             "All answers"]
+    assert all(x in h for x in order), [x for x in order if x not in h]
+    assert [h.index(x) for x in order] == sorted(h.index(x) for x in order)
+    assert "Seva Trust, submitted" in h and "48 actions, most important first." in h
+    assert len(at.get("plotly_chart")) == 1
+    assert len(act_rows(at, "detailed")) == 10  # the first 10
+    assert [e.label for e in at.expander if e.label.startswith("Compliance:")] == ["Compliance: 27 of 38 in place"]
+    assert [b.key for b in at.get("download_button")] == ["dl_pdf_detailed"]
+    assert at.button(key="update_answers_detailed").label == "Update answers"
+    assert any("No document has been checked." in c.value for c in at.caption)
+
+
+def test_show_all_and_see_actions_filter_the_plan():
+    u = make_user()
+    submit_sample(u, "detailed")
+    at = open_dashboard(u, form="detailed")
+    at.button(key="dash_more_detailed").click().run()
+    assert len(act_rows(at, "detailed")) == 48
+    at.button(key="dash_more_detailed").click().run()
+    assert len(act_rows(at, "detailed")) == 10
+    at.button(key="see_detailed_H").click().run()  # Human Resource: 5 actions
+    assert at.session_state["dash_area_detailed"] == "H"
+    assert len(act_rows(at, "detailed")) == 5 and "5 actions, most important first." in html(at)
+    import dashboard_logic as D
+    t = json.loads((ROOT / "dashboard_test_data.json").read_text(encoding="utf-8"))["detailed"]
+    want = [a["id"] for a in t["expected"]["actions"] if a["id"].startswith("H") and a["group"] == "details"]
+    assert want  # the sample has at least one Human Resource detail to correct
+    at.selectbox(key="dash_type_detailed").select("details").run()
+    assert act_rows(at, "detailed") == want
+    assert D.GROUPS["details"] in html(at)
+
+
+def test_first_look_has_no_growth_chart_and_shows_all_ten_points():
+    u = make_user()
+    submit_sample(u, "first")
+    at = open_dashboard(u, form="first")
+    h = html(at)
+    assert "What a donor finds online" in h and "How the score can grow" not in h and not at.get("plotly_chart")
+    assert act_rows(at, "first") == ["S02", "S03", "S05", "S09"]
+    assert [s.key for s in at.selectbox] == ["dash_area_first"]  # no Type filter
+    assert "60%" in h
+
+
+def test_first_look_question_1_no_is_one_action_with_its_follow_ons():
+    u = make_user()
+    submit(u, "first", first_look({q["id"] for q in FIRST_LOOK} - {"S01"}))
     at = open_dashboard(u)
-    h = html(at)
-    assert "Finding" not in h and "You meet 5 of 10 items" not in h  # the written finding is not on the page
-    assert "Scored on 10 questions." in h
-    assert "Critical check not available" in h
-    assert "Backed by details" not in h  # Detailed only
-    assert "Readiness by purpose" not in h  # not on First look
-    assert [t.label for t in at.tabs] == ["Your result", "What to fix", "Progress"]  # no plan on First look
-    assert any(b.label == "Start the Quick diagnostic" for b in at.button)
+    assert act_rows(at, "first") == ["S01"]
+    assert "1 action, most important first." in html(at)
+    assert "Then: " in html(at)
 
 
-def test_what_to_fix_ticks_project_and_stored_answers_do_not_change():
+def test_no_gaps_shows_no_action_plan():
     u = make_user()
-    sid = submit(u, "first", first_look({"S01", "S02", "S03", "S08", "S09"}))
-    stored = dict(fake_db.ANSWERS)
-    at = open_dashboard(u, tab="What to fix")
+    submit(u, "quick", {q["id"]: {"status": "A", "info": {}} for q in QUICK})
+    at = open_dashboard(u, form="quick")
     h = html(at)
-    assert R.PROJECTION_NOTE in h
-    assert "Summary of what to fix" in h and "How to fix" in h
-    assert "Add a Contact page with your registered address" in h  # question 7's steps
-    for gid in ("S04", "S05", "S06", "S07"):
-        at.checkbox(key=f"pf_first_{sid}_{gid}").check().run()
-    assert "Projected <b>90%</b>" in html(at)
-    assert fake_db.ANSWERS == stored  # a projection never writes answers
-    assert fake_db.SUBS[-1]["overall"] == 50  # nor the stored score
+    assert "100%" in h and "Strong on almost every point" in h
+    assert "Action plan" not in h and not act_rows(at, "quick") and not at.get("plotly_chart")
 
 
-def test_no_website_shows_one_issue_holding_back_six():
+def test_update_this_answer_opens_the_form_at_that_question():
     u = make_user()
-    sid = submit(u, "first", first_look({q["id"] for q in FIRST_LOOK} - {"S01"}))
-    at = open_dashboard(u, tab="What to fix")
-    h = html(at)
-    assert "Holds back 6 other items" in h
-    assert "Counts as No until question 1 is Yes." in h  # dependents say why, and what to do first
-    assert len([c for c in at.checkbox if c.key and c.key.startswith(f"pf_first_{sid}_")]) == 7
-    dep = at.checkbox(key=f"pf_first_{sid}_S02")
-    assert dep.disabled  # cannot be ticked before question 1
-    at.checkbox(key=f"pf_first_{sid}_S01").check().run()
-    assert not at.checkbox(key=f"pf_first_{sid}_S02").disabled
+    submit_sample(u, "quick")
+    at = open_dashboard(u, form="quick")
+    qid = act_rows(at, "quick")[0]
+    at.button(key=f"upd_quick_{qid}").click().run()
+    assert not at.exception
+    assert at.session_state["form_choice"] == "quick"
+    assert at.session_state["section_quick"] == next(q["module"] for q in QUICK if q["id"] == qid)
 
 
-def test_suggest_route_reaches_ninety():
+def test_form_switch_shows_each_submitted_form_with_its_score():
     u = make_user()
-    submit(u, "quick", {q["id"]: {"status": "N"} for q in QUICK})
-    at = open_dashboard(u, tab="What to fix", form="quick")
-    at.button(key="suggest_quick").click().run()
-    h = html(at)
-    projected = float(h.split("Projected <b>")[1].split("%")[0])
-    assert projected >= 90
-
-
-def test_quick_has_plan_and_saves_only_changes():
-    u = make_user()
-    submit(u, "quick", {q["id"]: {"status": "N"} for q in QUICK}, when=datetime(2026, 12, 23, 10, 0))
-    at = open_dashboard(u, tab="1-year plan", form="quick")
-    h = html(at)
-    assert "23 Dec 2026 to 22 Mar 2027" in h or "Q1 · 23 Dec 2026" in h
-    assert "This plan does not reach 90%" in h  # no priorities: everything starts Unplanned
-    assert fake_db.PLANS == {}  # nothing saved just by looking
-
-
-def test_progress_needs_two_submissions_then_lists_changes():
-    u = make_user()
-    submit(u, "first", first_look({"S01"}))
-    at = open_dashboard(u, tab="Progress")
-    assert any("once you have submitted this form twice" in i.value for i in at.info)
-    submit(u, "first", first_look({"S01", "S02", "S08"}))
-    fake_db.PROFILES[u["id"]] = PROFILE
-    at = open_dashboard(u, tab="Progress")
-    metrics = {m.label: m.value for m in at.metric}
-    assert metrics == {"Newly met": "2", "Newly missed": "0", "Still open": "7"}
+    submit_sample(u, "first")
+    submit_sample(u, "quick")
+    at = open_dashboard(u, form="quick")
+    assert "61.2%" in html(at)
+    assert at.session_state["result_pick"] == "quick"
 
 
 def test_another_users_submission_is_refused():
@@ -141,7 +168,7 @@ def test_another_users_submission_is_refused():
     sid = submit(owner, "first", first_look({"S01"}))
     assert fake_db.submission_snapshot(other["id"], sid) is None  # the query checks ownership
     at = open_dashboard(other)  # the other user sees no result of the owner's
-    assert "No score yet" in html(at)
+    assert "No form is submitted yet." in " ".join(m.value for m in at.markdown)
     # Even if a submission of another user reaches this session, the page refuses it
     at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=60)
     at.session_state["user"] = other
@@ -156,3 +183,81 @@ def test_user_text_is_escaped():
     submit(u, "first", first_look({"S01"}))
     at = open_dashboard(u)
     assert "<img src=x" not in html(at)
+
+
+def open_home(user: dict) -> AppTest:
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=60)
+    at.session_state["user"] = user
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    return at
+
+
+def test_home_new_user_has_no_score_and_start_buttons():
+    at = open_home(make_user())
+    page = html(at)
+    assert "0 of 3" in page and "No score yet" in page
+    assert [b.label for b in at.button if b.key and b.key.startswith("go_")] == ["Start"] * 3
+    assert not [b for b in at.button if b.key == "hm_latest"]
+
+
+def test_home_score_card_opens_the_dashboard():
+    user = make_user()
+    submit(user, "first", first_look({"S01", "S02", "S03"}))
+    at = open_home(user)
+    page = html(at)
+    assert "1 of 3" in page and "latest score" in page and "Submitted on" in page
+    at.button(key="hm_latest").click().run()
+    assert not at.exception
+    assert at.session_state["form_choice"] == "first"
+    assert any(b.key == "dl_pdf_first" for b in at.get("download_button"))  # the Score dashboard was drawn
+
+
+def test_answering_keeps_the_open_section_and_list_buttons_switch_it():
+    """Section list labels carry live counts; answering must never move the page to another section.
+    (It used to be a radio, which lost its selection when a label changed and fell back to Organisation details.)"""
+    user = make_user()
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=60)
+    at.session_state["user"] = user
+    at.session_state["form_choice"] = "quick"
+    at.switch_page("app_pages/assessment.py").run()
+    assert not at.radio, "section list must not be a radio"
+    at.button(key="nav_quick_C").click().run()
+    for qid, val in [("C04", "N"), ("C05", "A"), ("C06", "A"), ("C06", "N"), ("C22", "D")]:
+        at.button_group(key=f"quick_{qid}_status").set_value(val).run()
+        assert not at.exception
+        assert at.session_state["section_quick"] == "C", qid
+    assert "4 of 12 answered" in html(at)
+    at.button(key="nav_quick_F").click().run()
+    assert at.session_state["section_quick"] == "F"
+
+
+def test_first_look_question_1_no_locks_its_follow_ups():
+    """As in the HTML form: with question 1 = No, questions 2-7 count as No and offer no answer."""
+    user = make_user()
+    fake_db.save_answer(user["id"], "first", "S01", {"status": "N"})
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=60)
+    at.session_state["user"] = user
+    at.session_state["form_choice"] = "first"
+    at.switch_page("app_pages/assessment.py").run()
+    assert not at.exception
+    keys = {b.key for b in at.button_group}
+    assert "first_S01_status" in keys and "first_S08_status" in keys
+    assert not keys & {f"first_S0{i}_status" for i in range(2, 8)}
+    assert html(at).count("Counted as No") >= 6
+
+
+def test_sign_in_sets_cookie_and_sign_out_ends_the_session():
+    import ui
+    user = make_user()
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=60)
+    at.session_state["user"] = user
+    token = fake_db.create_session(user["id"])
+    at.session_state["_session_token"] = token
+    at.run()
+    assert fake_db.session_user(token)["id"] == user["id"]
+    next(b for b in at.button if b.label == "Sign out").click().run()
+    assert not at.exception
+    assert at.session_state["user"] is None
+    assert fake_db.session_user(token) is None  # the token can no longer sign anyone in
+    assert ui.COOKIE == "asteya_session"

@@ -188,15 +188,13 @@ def style() -> None:
       /* Sticky section list: the column's block holds the list's layout wrapper, which is what sticks */
       [data-testid="stColumn"]:has(.st-key-card_nav) { align-self: stretch; }
       [data-testid="stLayoutWrapper"]:has(> .st-key-card_nav) { position: sticky; top: 76px; }
-      .st-key-card_nav [role="radiogroup"] { gap: 1px; width: 100%; }
-      .st-key-card_nav label[data-testid="stRadioOption"] { display: flex; width: 100%; box-sizing: border-box;
-        padding: 6px 10px; margin: 0; border-radius: 10px; min-height: 0;
-        transition: background .12s; }
-      .st-key-card_nav label[data-testid="stRadioOption"]:hover { background: #f6f4fd; }
-      .st-key-card_nav label[data-testid="stRadioOption"]:has(input:checked) { background: #efeafd; }
-      .st-key-card_nav label[data-testid="stRadioOption"]:has(input:checked) p { color: #2a1f7a; font-weight: 600; }
-      .st-key-card_nav label[data-testid="stRadioOption"] > div > div:first-child:not([data-testid]) { display: none; }
-      .st-key-card_nav label[data-testid="stRadioOption"] p { font-size: .9rem; }
+      .st-key-card_nav { gap: 1px; }
+      .st-key-card_nav [class*="st-key-nav_"] button { justify-content: flex-start; width: 100%; min-height: 0;
+        padding: 6px 10px; border-radius: 10px; transition: background .12s; }
+      .st-key-card_nav [class*="st-key-nav_"] button:hover { background: #f6f4fd; }
+      .st-key-card_nav [class*="st-key-nav_"] button > div,
+      .st-key-card_nav [class*="st-key-nav_"] button [data-testid="stMarkdownContainer"] { width: 100%; justify-content: flex-start; }
+      .st-key-card_nav [class*="st-key-nav_"] button p { font-size: .9rem; color: #1c1a3a; text-align: left; }
       .nav-title { font-size: .72rem; letter-spacing: .2em; font-weight: 600; color: #7b72b8; padding: 2px 10px 6px; }
 
       /* ---- Step footer: Previous / Next / Submit ---- */
@@ -257,8 +255,96 @@ def scroll_to_top() -> None:
     </script>""", unsafe_allow_javascript=True)
 
 
+# ---------- Staying signed in across a refresh ----------
+# Streamlit forgets st.session_state when the page is reloaded. On sign-in we give the browser a random
+# token in a cookie (its hash is stored in login_sessions); a new session reads it back in restore_session().
+COOKIE = "asteya_session"
+USER_KEYS = ("id", "name", "email", "phone", "org_name", "role")
+
+
+def session_user_from(row: dict) -> dict:
+    return {k: row[k] for k in USER_KEYS} | {"must_change_password": bool(row.get("must_change_password"))}
+
+
+def sign_in_as(row: dict) -> None:
+    """Sign this user in for this browser session and remember them for later visits."""
+    st.session_state.user = session_user_from(row)
+    try:
+        token = db.create_session(row["id"])
+    except Exception:  # noqa: BLE001 - e.g. login_sessions table not created yet: sign in without "remember me"
+        return
+    st.session_state["_session_token"] = token
+    st.session_state["_cookie"] = ("set", token)  # written by write_cookie() on the next run
+
+
+def restore_session() -> None:
+    """Once per browser session: sign back in from the cookie, if it holds a valid token."""
+    if st.session_state.get("user") is not None or st.session_state.get("_cookie_checked"):
+        return
+    st.session_state["_cookie_checked"] = True
+    token = st.context.cookies.get(COOKIE)
+    if not token:
+        return
+    row = db.session_user(token)
+    if row:
+        st.session_state.user = session_user_from(row)
+        st.session_state["_session_token"] = token
+    else:  # expired or signed out elsewhere: drop the stale cookie
+        st.session_state["_cookie"] = ("clear", "")
+
+
+def write_cookie() -> None:
+    """Set or clear the sign-in cookie in the browser, when sign-in or sign-out asked for it."""
+    action = st.session_state.pop("_cookie", None)
+    if not action:
+        return
+    kind, token = action
+    age = db.SESSION_DAYS * 86400 if kind == "set" else 0
+    st.html(f"""<script>
+      document.cookie = "{COOKIE}={token}; path=/; max-age={age}; SameSite=Lax" +
+        (location.protocol === "https:" ? "; Secure" : "");
+    </script>""", unsafe_allow_javascript=True)
+
+
 def sign_out() -> None:
+    try:
+        db.delete_session(st.session_state.get("_session_token"))
+    except Exception:  # noqa: BLE001 - signing out must always work, even if MySQL is unreachable
+        pass
     st.session_state.clear()
+    st.query_params.clear()  # the next person should not land on this form's address
+    st.session_state["_cookie_checked"] = True  # do not sign back in from this page's old cookie
+    st.session_state["_cookie"] = ("clear", "")
+
+
+@st.cache_data(ttl=60, max_entries=5000, show_spinner=False)
+def _account_status(user_id: int) -> dict | None:
+    return db.user_status(user_id)
+
+
+def forget_account_status() -> None:
+    """After an admin change or a password change: the next page load reads the account afresh."""
+    _account_status.clear()
+
+
+def check_account() -> None:
+    """On every page load (read from MySQL at most once a minute per user): pick up a role change, and
+    sign out an account that was turned off, or whose password an admin has reset."""
+    u = st.session_state.get("user")
+    if not u:
+        return
+    s = _account_status(u["id"])
+    note = None
+    if s is None or not s["active"]:
+        note = "This account is turned off. Contact the Asteya Services team."
+    elif s["must_change_password"] and not u.get("must_change_password"):
+        note = "Your password was reset by an admin. Sign in with the temporary password you were given."
+    if note:
+        sign_out()  # clears session state: put back what the rest of this page load reads
+        st.session_state.user = None
+        st.session_state["signed_out_note"] = note
+        return
+    u["role"] = s["role"]
 
 
 def user_menu() -> None:
@@ -345,10 +431,10 @@ def _snapshot(user_id: int, submission_id: int) -> dict | None:
     return db.submission_snapshot(user_id, submission_id)
 
 
-def submission_snapshot(submission_id: int) -> dict | None:
-    """Answers the signed-in user's submission was scored on (None if it is not theirs).
-    Never changes once saved, so cached for good."""
-    return _snapshot(user()["id"], submission_id)
+def submission_snapshot(submission_id: int, owner_id: int | None = None) -> dict | None:
+    """Answers a submission was scored on (None if it is not owner_id's). owner_id is the signed-in user
+    unless an admin is viewing an NGO (the caller checks the admin role). Never changes once saved."""
+    return _snapshot(owner_id or user()["id"], submission_id)
 
 
 def forget_submissions() -> None:
@@ -471,22 +557,32 @@ def question_card(form: str, q: dict, r: dict, number: int, highlight: bool) -> 
     a = answers(form).get(q["id"]) or {}
     key = f"q_{form}_{q['id']}"
     if r["locked"]:
-        state = ("lock", "lock", "Not applicable" if r["status"] == "X" else "Counted as not met")
-    elif highlight and not a.get("status"):
+        state = ("lock", "lock", "Not applicable" if r["status"] == "X" else
+                 "Counted as No" if first else "Counted as not met")
+    elif highlight and (not a.get("status") or r.get("needsLink") or r.get("needsReason") or r.get("conflict")):
         state = ("need", "error", "Needs an answer")
+    elif r.get("needsLink"):  # First look "Yes" counts only with the link
+        state = ("lock", "link", "Add the link")
+    elif r.get("needsReason"):  # NA counts only with a reason
+        state = ("lock", "edit_note", "Reason needed")
     elif a.get("status") and r.get("problems"):
         state = ("lock", "edit_note", "Details needed")
     elif a.get("status"):
         state = ("ok", "check_circle", "Answered")
     else:
         state = ("todo", "radio_button_unchecked", "Not answered")
-    # First look: the coloured Yes/No already shows the state, so only a missing answer gets a pill
+    # First look: the coloured Yes/No already shows the state, so only a missing answer, a missing link
+    # or a locked question gets a pill
     head = _card_head(f"Q{number}" if first else q["id"],
-                      state if not first or state[0] == "need" else None, q["text"])
+                      state if not first or state[0] in ("need", "lock") else None, q["text"])
     if state[0] == "need":  # red outline so the missing ones stand out when scrolling
         head += f"<style>.st-key-{key} {{ border-color: #f3a5ae !important; box-shadow: 0 0 0 3px rgba(220,60,61,.08) !important; }}</style>"
 
     with st.container(border=True, key=key):
+        if first and r["locked"]:  # depends on question 1 (or 8) being Yes: no answer to give here
+            st.html(head)
+            st.warning(r["reason"] + ". Change that answer to answer this one.", icon=":material/lock:")
+            return
         if first:  # short Yes/No questions: text left, answer right
             with st.container(horizontal=True, vertical_alignment="center", gap="medium"):
                 st.html(head, width="stretch")
@@ -498,7 +594,8 @@ def question_card(form: str, q: dict, r: dict, number: int, highlight: bool) -> 
             if q.get("linkLabel") and status == "A":
                 lkey = f"{form}_{q['id']}_link"
                 st.text_input(q["linkLabel"], value=a.get("link", ""), max_chars=500, key=lkey,
-                              placeholder="https://", on_change=_on_text, args=(form, q["id"], "link", lkey))
+                              placeholder="https://", on_change=_on_text, args=(form, q["id"], "link", lkey),
+                              help="Needed: a Yes counts only with the link.")
             return
         # Heading and "What this means" in one element (a native <details>, not st.expander): a section
         # has up to 51 cards, and every Streamlit element is extra work on each rerun.
@@ -521,7 +618,8 @@ def question_card(form: str, q: dict, r: dict, number: int, highlight: bool) -> 
         if status == "X":
             nkey = f"{form}_{q['id']}_na"
             st.text_input("Why does this not apply?", value=a.get("naReason", ""), max_chars=300, key=nkey,
-                          on_change=_on_text, args=(form, q["id"], "naReason", nkey))
+                          on_change=_on_text, args=(form, q["id"], "naReason", nkey),
+                          placeholder="Needed: NA counts only with a reason")
         if form == "detailed" and status == "A":
             info = a.get("info") or {}
             fields = scoring.fields_for(q, profile())

@@ -3,7 +3,9 @@ from datetime import datetime
 from decimal import Decimal
 
 USERS, PROFILES, ANSWERS, DETAILS, SUBS, MODS, GAPS = {}, {}, {}, {}, [], [], []
-SNAPS, PLANS = {}, {}
+SNAPS, PLANS, SESSIONS = {}, {}, {}
+ADMIN_LOG = []
+SESSION_DAYS = 30
 
 
 class EmailTaken(Exception):
@@ -23,7 +25,7 @@ def create_user(name, email, phone, org, password_hash):
         raise EmailTaken
     uid = len(USERS) + 1
     USERS[uid] = dict(id=uid, name=name, email=email, phone=phone, org_name=org, password_hash=password_hash,
-                      role="ngo", created_at=datetime.now())
+                      role="ngo", active=1, must_change_password=0, last_login_at=None, created_at=datetime.now())
     return uid
 
 
@@ -37,6 +39,16 @@ def get_user(uid):
 
 def update_password(uid, h):
     USERS[uid]["password_hash"] = h
+    USERS[uid]["must_change_password"] = 0
+
+
+def mark_login(uid):
+    USERS[uid]["last_login_at"] = datetime.now()
+
+
+def user_status(uid):
+    u = USERS.get(uid)
+    return {k: u[k] for k in ("role", "active", "must_change_password")} if u else None
 
 
 def get_profile(uid):
@@ -102,9 +114,9 @@ def submission_snapshot(uid, sid):
 
 def reset():
     """Empty every table (between tests)."""
-    for t in (USERS, PROFILES, ANSWERS, DETAILS, SNAPS, PLANS):
+    for t in (USERS, PROFILES, ANSWERS, DETAILS, SNAPS, PLANS, SESSIONS):
         t.clear()
-    for t in (SUBS, MODS, GAPS):
+    for t in (SUBS, MODS, GAPS, ADMIN_LOG):
         t.clear()
 
 
@@ -121,7 +133,8 @@ def submission_gaps(sid):
 
 
 def admin_users():
-    return [{k: u[k] for k in ("id", "name", "email", "phone", "org_name", "role", "created_at")} |
+    return [{k: u[k] for k in ("id", "name", "email", "phone", "org_name", "role", "active", "must_change_password",
+                               "last_login_at", "created_at")} |
             {"legal_form": PROFILES.get(u["id"], {}).get("legal"), "employees": PROFILES.get(u["id"], {}).get("employees"),
              "foreign_contribution": PROFILES.get(u["id"], {}).get("fc")} for u in USERS.values()]
 
@@ -181,3 +194,78 @@ def flush():
 
 def take_write_error(uid):
     return None
+
+
+def create_session(uid):
+    import secrets
+    token = secrets.token_urlsafe(32)
+    SESSIONS[token] = uid
+    return token
+
+
+def session_user(token):
+    uid = SESSIONS.get(token)
+    return dict(USERS[uid]) if uid in USERS and USERS[uid]["active"] else None
+
+
+def delete_session(token):
+    SESSIONS.pop(token, None)
+
+
+def delete_other_sessions(uid, keep):
+    for t in [t for t, u in SESSIONS.items() if u == uid and t != keep]:
+        del SESSIONS[t]
+
+
+# ---------- Admin: managing accounts ----------
+class LastAdmin(Exception):
+    pass
+
+
+def _log(admin_id, uid, action, detail=""):
+    ADMIN_LOG.append(dict(admin_id=admin_id, user_id=uid, action=action, detail=detail, created_at=datetime.now()))
+
+
+def _end_sessions(uid):
+    for t in [t for t, u in SESSIONS.items() if u == uid]:
+        del SESSIONS[t]
+
+
+def _other_active_admins(uid):
+    return sum(1 for u in USERS.values() if u["role"] == "admin" and u["active"] and u["id"] != uid)
+
+
+def admin_reset_password(admin_id, uid, h):
+    USERS[uid].update(password_hash=h, must_change_password=1)
+    _end_sessions(uid)
+    _log(admin_id, uid, "reset_password", "Temporary password set")
+
+
+def admin_set_active(admin_id, uid, active):
+    if not active and USERS[uid]["role"] == "admin" and _other_active_admins(uid) == 0:
+        raise LastAdmin
+    USERS[uid]["active"] = int(active)
+    if not active:
+        _end_sessions(uid)
+    _log(admin_id, uid, "turn_on" if active else "turn_off")
+
+
+def admin_set_role(admin_id, uid, role):
+    if role == "ngo" and _other_active_admins(uid) == 0:
+        raise LastAdmin
+    USERS[uid]["role"] = role
+    _log(admin_id, uid, "make_admin" if role == "admin" else "remove_admin")
+
+
+def admin_sign_out_everywhere(admin_id, uid):
+    _end_sessions(uid)
+    _log(admin_id, uid, "sign_out")
+
+
+def admin_activity(limit=300):
+    out = []
+    for e in reversed(ADMIN_LOG[-limit:]):
+        a, u = USERS[e["admin_id"]], USERS.get(e["user_id"], {})
+        out.append(dict(created_at=e["created_at"], admin=a["name"], admin_email=a["email"], action=e["action"],
+                        detail=e["detail"], org_name=u.get("org_name"), email=u.get("email")))
+    return out

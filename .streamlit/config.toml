@@ -10,25 +10,25 @@ toolbarMode = "minimal"  # no ⋮ menu (print, record screen, deploy...) for NGO
 [theme]
 base = "light"
 
-# Brand: lotus violet #452fa3 (actions), deep indigo #211585, magenta #b60a7f (accent)
-primaryColor = "#452fa3"
+# Base colours from the Score dashboard design: main #3b2a9b, ink #1d1836, soft text #5b5775, accent #a3096f
+primaryColor = "#3b2a9b"
 backgroundColor = "#f7f6fb"
 secondaryBackgroundColor = "#f2f0f9"
-textColor = "#1c1a3a"
-linkColor = "#452fa3"
+textColor = "#1d1836"
+linkColor = "#3b2a9b"
 linkUnderline = false
-borderColor = "#e4e1f0"
+borderColor = "#dedbea"
 showWidgetBorder = true
 
 # Accent used in headlines (:violet[...])
-violetColor = "#b60a7f"
+violetColor = "#a3096f"
 violetBackgroundColor = "#fbe8f3"
-violetTextColor = "#a3127a"
-blueColor = "#452fa3"
+violetTextColor = "#a3096f"
+blueColor = "#3b2a9b"
 blueBackgroundColor = "#ece9fb"
 blueTextColor = "#3a2890"
 grayBackgroundColor = "#eeedf3"
-grayTextColor = "#5d5a77"
+grayTextColor = "#5b5775"
 
 # Score bands (green / amber / red), unchanged meaning
 greenColor = "#0aac23"
@@ -57,7 +57,7 @@ paddingTop = "1.25rem"
 paddingBottom = "4rem"
 
 # Tables and charts
-dataframeBorderColor = "#e4e1f0"
+dataframeBorderColor = "#dedbea"
 dataframeHeaderBackgroundColor = "#f4f2fa"
-dataframeHeaderTextColor = "#5d5a77"
+dataframeHeaderTextColor = "#5b5775"
 chartCategoricalColors = ["#452fa3", "#b60a7f", "#211585", "#dd439b", "#901181", "#7f6fd6", "#5d5a77"]

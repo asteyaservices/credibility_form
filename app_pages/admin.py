@@ -1,21 +1,70 @@
+"""Admin: all NGOs and their scores, users (reset password, turn off/on, admin role, sign out),
+common gaps, one NGO in detail (with its Score dashboard), and a log of every admin change."""
+
 import altair as alt
 import pandas as pd
 import streamlit as st
 
+import auth
 import db
 import ui
 
-if ui.user()["role"] != "admin":  # re-check on the server; the menu alone is not a security boundary
+me = ui.user()
+if me["role"] != "admin":  # re-check on the server; the menu alone is not a security boundary
     st.error("This page is for admins only.")
     st.stop()
+st.session_state.pop("admin_view", None)  # back from viewing an NGO's dashboard
 
 users = pd.DataFrame(db.admin_users())
 latest = pd.DataFrame(db.admin_latest_submissions())
 ngos = users[users["role"] == "ngo"] if not users.empty else users
+ACTIONS = {"reset_password": "Password reset", "turn_off": "Account turned off", "turn_on": "Account turned on",
+           "make_admin": "Made admin", "remove_admin": "Admin role removed", "sign_out": "Signed out everywhere"}
 
 
 def csv(df: pd.DataFrame) -> bytes:
     return df.to_csv(index=False).encode("utf-8-sig")  # BOM so Excel opens Indian-language text correctly
+
+
+def open_dashboard(uid: int) -> None:
+    """Show this NGO's Score dashboard, read-only (the page checks the admin role again)."""
+    st.session_state.admin_view = int(uid)
+    st.switch_page("app_pages/result.py")
+
+
+# ---------- Account actions (callbacks: they run before the page is drawn, so tables show the change) ----------
+
+def _done(uid: int, message: str) -> None:
+    ui.forget_account_status()  # the user's open sessions see the change on their next page load
+    st.session_state.adm_msg = (uid, message)
+
+
+def reset_password(uid: int) -> None:
+    temp = auth.temp_password()
+    db.admin_reset_password(me["id"], uid, auth.hash_password(temp))
+    st.session_state.adm_temp = (uid, temp)  # shown once, then forgotten
+    _done(uid, "Password reset. The account was signed out everywhere.")
+
+
+def set_active(uid: int, active: bool) -> None:
+    try:
+        db.admin_set_active(me["id"], uid, active)
+        _done(uid, "Account turned on." if active else "Account turned off and signed out everywhere.")
+    except db.LastAdmin:
+        st.session_state.adm_msg = (uid, "error:This is the only active admin. Make someone else an admin first.")
+
+
+def set_role(uid: int, role: str) -> None:
+    try:
+        db.admin_set_role(me["id"], uid, role)
+        _done(uid, "Now an admin." if role == "admin" else "Admin role removed.")
+    except db.LastAdmin:
+        st.session_state.adm_msg = (uid, "error:This is the only active admin. Make someone else an admin first.")
+
+
+def sign_out_everywhere(uid: int) -> None:
+    db.admin_sign_out_everywhere(me["id"], uid)
+    _done(uid, "Signed out of every browser.")
 
 
 # ---------- Title band with the KPIs ----------
@@ -26,11 +75,11 @@ kpis = [
     (f"{detailed['overall'].astype(float).mean():.1f}%" if not detailed.empty else "–", "average detailed score"),
     (int((detailed["band"] == "high").sum()) if not detailed.empty else 0, "detailed at 90% or above"),
 ]
-ui.page_header("Admin", "All NGOs at a glance", "Latest submission of each NGO, common gaps, and exports.",
+ui.page_header("Admin", "All NGOs at a glance", "Scores, users and passwords, common gaps, and exports.",
                "".join(f'<div class="pg-stat"><b>{v}</b><span>{label}</span></div>' for v, label in kpis))
 st.space("small")
 
-overview, common, one = st.tabs(["All NGOs", "Common gaps", "One NGO"])
+overview, people, common, one, activity = st.tabs(["All NGOs", "Users", "Common gaps", "One NGO", "Activity"])
 
 # ---------- All NGOs ----------
 with overview:
@@ -73,6 +122,102 @@ with overview:
                                "all_submissions.csv", "text/csv", icon=":material/download:")
             st.download_button("All answers with key details (CSV)", csv(pd.DataFrame(db.admin_answers())),
                                "all_answers.csv", "text/csv", icon=":material/download:")
+
+# ---------- Users: reset password, turn off / on, admin role, sign out ----------
+with people:
+    with st.container(horizontal=True, vertical_alignment="bottom"):
+        q = st.text_input("Search users", placeholder="Name, email ID or organisation", icon=":material/search:",
+                          key="adm_user_q")
+        show = st.segmented_control("Show", ["all", "admin", "off", "temp"], required=True, default="all",
+                                    key="adm_user_show", format_func={"all": "Everyone", "admin": "Admins",
+                                                                      "off": "Turned off",
+                                                                      "temp": "Temporary password"}.get)
+    view = users.copy()
+    if q:
+        hay = (view["name"] + " " + view["email"] + " " + view["org_name"]).str.lower()
+        view = view[hay.str.contains(q.strip().lower(), regex=False)]
+    if show == "admin":
+        view = view[view["role"] == "admin"]
+    elif show == "off":
+        view = view[view["active"].astype(int) == 0]
+    elif show == "temp":
+        view = view[view["must_change_password"].astype(int) == 1]
+    view = view.reset_index(drop=True)
+    shown = pd.DataFrame({
+        "Organisation": view["org_name"], "Name": view["name"], "Email ID": view["email"],
+        "Role": view["role"].map({"ngo": "NGO", "admin": "Admin"}),
+        "Account": view["active"].astype(int).map({1: "Active", 0: "Turned off"}),
+        "Password": view["must_change_password"].astype(int).map({1: "Temporary, not changed yet", 0: ""}),
+        "Last sign-in": pd.to_datetime(view["last_login_at"]).dt.strftime("%d %b %Y, %H:%M").fillna("Never"),
+        "Registered": pd.to_datetime(view["created_at"]),
+    }) if not view.empty else pd.DataFrame()
+    if shown.empty:
+        st.info("No user matches this search.")
+    else:
+        st.caption("Choose a row to manage that account.")
+        event = st.dataframe(
+            shown, hide_index=True, on_select="rerun", selection_mode="single-row", key="adm_users_table",
+            alt="Registered users with their role, account state and last sign-in",
+            column_config={"Registered": st.column_config.DatetimeColumn(format="DD MMM YYYY")})
+        picked = event.selection.rows
+        if picked:
+            uid = int(view.iloc[picked[0]]["id"])
+            u = db.get_user(uid)
+            self_ = uid == me["id"]
+            active, is_admin = bool(u["active"]), u["role"] == "admin"
+            with st.container(border=True, key="card_admin_user"):
+                st.subheader(ui.md(u["org_name"]), anchor=False)
+                st.caption(f"{ui.md(u['name'])} · {ui.md(u['email'])} · {ui.md(u['phone'])}")
+                with st.container(horizontal=True, gap="small"):
+                    st.badge("Admin" if is_admin else "NGO", color="violet" if is_admin else "gray")
+                    st.badge("Active" if active else "Turned off", color="green" if active else "red",
+                             icon=":material/check_circle:" if active else ":material/block:")
+                    if u["must_change_password"]:
+                        st.badge("Temporary password", color="orange", icon=":material/key:")
+
+                msg = st.session_state.get("adm_msg")
+                if msg and msg[0] == uid:
+                    if msg[1].startswith("error:"):
+                        st.error(msg[1][6:], icon=":material/error:")
+                    else:
+                        st.success(msg[1], icon=":material/check_circle:")
+                temp = st.session_state.get("adm_temp")
+                if temp and temp[0] == uid:
+                    with st.container(border=True, key="card_admin_temp"):
+                        st.markdown("**Temporary password**")
+                        st.code(temp[1], language=None)
+                        st.caption("Give it to them by phone or in person, not by email. It is shown only now. "
+                                   "They must choose their own password when they sign in.")
+                        st.button("Done, hide it", key="adm_temp_done", icon=":material/visibility_off:",
+                                  on_click=lambda: st.session_state.pop("adm_temp", None))
+
+                with st.container(horizontal=True, gap="small"):
+                    with st.popover("Reset password", icon=":material/lock_reset:", disabled=self_ or not active,
+                                    help="Change your own password on the Account page." if self_ else None):
+                        st.write("This sets a temporary password and signs the account out everywhere. "
+                                 "The user must choose a new password when they sign in.")
+                        st.button("Yes, reset the password", key=f"adm_reset_{uid}", type="primary",
+                                  on_click=reset_password, args=(uid,))
+                    with st.popover("Turn off account" if active else "Turn on account",
+                                    icon=":material/block:" if active else ":material/check_circle:", disabled=self_,
+                                    help="You cannot turn off your own account." if self_ else None):
+                        st.write("They will be signed out and cannot sign in until an admin turns the account back "
+                                 "on. Nothing is deleted." if active else "They can sign in again with their password.")
+                        st.button("Yes, turn it off" if active else "Yes, turn it on", key=f"adm_active_{uid}",
+                                  type="primary", on_click=set_active, args=(uid, not active))
+                    with st.popover("Remove admin role" if is_admin else "Make admin",
+                                    icon=":material/admin_panel_settings:", disabled=self_,
+                                    help="Another admin must change your own role." if self_ else None):
+                        st.write("They keep their account and answers, but lose the Admin page." if is_admin else
+                                 "They will see every NGO's details, answers and scores, and can manage accounts.")
+                        st.button("Yes, remove the admin role" if is_admin else "Yes, make admin",
+                                  key=f"adm_role_{uid}", type="primary", on_click=set_role,
+                                  args=(uid, "ngo" if is_admin else "admin"))
+                    st.button("Sign out everywhere", key=f"adm_signout_{uid}", icon=":material/logout:",
+                              on_click=sign_out_everywhere, args=(uid,), disabled=self_)
+                    if not latest.empty and uid in set(latest["user_id"]):
+                        if st.button("Open Score dashboard", key=f"adm_dash_{uid}", icon=":material/insights:"):
+                            open_dashboard(uid)
 
 # ---------- Common gaps ----------
 with common:
@@ -125,10 +270,13 @@ with one:
                 seen = {}
                 for s in subs:
                     seen.setdefault(s["form"], s)
-                with st.container(horizontal=True):
+                with st.container(horizontal=True, vertical_alignment="center"):
                     for k, s in seen.items():
                         st.metric(ui.FORMS[k]["name"], f"{float(s['overall']):g}%", border=True,
                                   help=f"Submitted {s['submitted_at']:%d %b %Y}")
+                    if st.button("Open Score dashboard", key="adm_one_dash", type="primary",
+                                 icon=":material/insights:"):
+                        open_dashboard(int(uid))
                 latest_detail = seen.get("detailed") or seen.get("quick") or seen.get("first")
                 g = pd.DataFrame(db.submission_gaps(latest_detail["id"]))
                 if not g.empty:
@@ -149,3 +297,17 @@ with one:
                 st.dataframe(answers, hide_index=True, alt="All answers and key details of the selected NGO")
                 st.download_button("Download this NGO's answers (CSV)", csv(answers), f"answers_{uid}.csv",
                                    "text/csv", icon=":material/download:")
+
+# ---------- Activity: every admin change ----------
+with activity:
+    log = pd.DataFrame(db.admin_activity())
+    if log.empty:
+        st.info("No admin changes yet.")
+    else:
+        log["action"] = log["action"].map(ACTIONS).fillna(log["action"])
+        st.dataframe(log[["created_at", "admin", "action", "org_name", "email", "detail"]], hide_index=True,
+                     alt="Admin changes, newest first",
+                     column_config={"created_at": st.column_config.DatetimeColumn("When", format="DD MMM YYYY, HH:mm"),
+                                    "admin": "By", "action": "Change", "org_name": "Organisation",
+                                    "email": "Email ID", "detail": "Detail"})
+        st.download_button("Activity (CSV)", csv(log), "admin_activity.csv", "text/csv", icon=":material/download:")

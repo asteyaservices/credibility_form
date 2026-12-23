@@ -5,6 +5,7 @@ import streamlit as st
 import auth
 import auth_ui
 import db
+import ui
 
 
 def sign_in() -> None:
@@ -19,7 +20,14 @@ def sign_in() -> None:
     if not errors:
         row = db.get_user_by_email(email)
         if row and auth.verify_password(password, row["password_hash"]):
-            st.session_state.user = {k: row[k] for k in ("id", "name", "email", "phone", "org_name", "role")}
+            if not row.get("active", 1):
+                errors["si_password"] = "This account is turned off. Contact the Asteya Services team."
+            else:
+                ui.sign_in_as(row)
+                try:
+                    db.mark_login(row["id"])
+                except Exception:  # noqa: BLE001 - the last sign-in time is only shown to admins
+                    pass
         else:
             # Same message either way, so the page does not reveal which email IDs are registered
             errors["si_email"] = ""
@@ -39,6 +47,9 @@ with hero:
 
 with form_col, st.container(key="auth_card", gap="medium"):
     auth_ui.card_heading("Welcome back", "New here?", "app_pages/register.py", "Create an account")
+    note = st.session_state.pop("signed_out_note", None)
+    if note:
+        st.warning(note, icon=":material/info:")
     with st.form("signin", border=False):
         st.text_input("Email ID", autocomplete="email", placeholder="name@organisation.org",
                       icon=":material/mail:", key="si_email")
@@ -50,8 +61,9 @@ with form_col, st.container(key="auth_card", gap="medium"):
                               icon=":material/arrow_forward:", icon_position="right")
 
     contact = os.getenv("CONTACT_EMAIL")
-    st.caption(f"Forgot your password? Write to {contact} for a new one." if contact
-               else "Forgot your password? Contact the Asteya Services team.", text_alignment="center")
+    st.caption(f"Forgot your password? Write to {contact}: an admin will give you a temporary one." if contact
+               else "Forgot your password? Contact the Asteya Services team: an admin will give you a temporary one.",
+               text_alignment="center")
     auth_ui.privacy_note()
 
 auth_ui.footer()

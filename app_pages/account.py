@@ -44,4 +44,7 @@ with right:
             st.error("Use at least 8 characters for the new password.", icon=":material/error:")
         else:
             db.update_password(user["id"], auth.hash_password(new))
-            st.success("Password changed.", icon=":material/check_circle:")
+            db.delete_other_sessions(user["id"], st.session_state.get("_session_token"))
+            ui.forget_account_status()
+            st.success("Password changed. Any other browser signed in to this account is now signed out.",
+                       icon=":material/check_circle:")
