@@ -6,6 +6,7 @@ background worker within moments (db.save_*_later), so clicks do not wait for th
 
 from __future__ import annotations
 
+import calendar
 import logging
 import os
 import time
@@ -52,7 +53,15 @@ PROFILE_FIELDS = [
 ]
 QUESTION_TEXT = {q["id"]: q["text"] for q in QUESTIONS + FIRST_LOOK}
 MODULE_NAME = {m["id"]: m["name"] for m in MODULES}
-MIN_DATE, MAX_DATE = date(1850, 1, 1), date(2100, 12, 31)
+# Dates in the forms are three boxes (Day, Month, Year), not a calendar: Streamlit's calendar lists only
+# 20 years at a time, so a 1950 registration date took six year picks to reach.
+DATE_PARTS = ("dd", "mm", "yy")
+DAYS = tuple(range(1, 32))
+MONTH_NUMS = tuple(range(1, 13))
+MONTH_FULL = ("January", "February", "March", "April", "May", "June", "July", "August", "September",
+              "October", "November", "December")
+FIRST_YEAR = 1850  # the earliest date the forms accept (scoring._date agrees)
+YEARS_BACK, YEARS_AHEAD = 5, 30  # year list for expiry and upcoming dates, around this year
 
 
 MODULE_ICON = {"C": ":material/gavel:", "F": ":material/account_balance:", "G": ":material/groups:",
@@ -189,6 +198,10 @@ def style() -> None:
       .qc-state.need { background: #ffe4e7; color: #a01c2c; }
       .qc-state.lock { background: #fff4d6; color: #7a5300; }
       .qc-text { font-weight: 600; font-size: 1.02rem; color: #1c1a3a; line-height: 1.5; }
+      /* Date fields: the field's own label above its Day / Month / Year boxes, sized like a widget label */
+      .qf-label { margin: 0; font-size: .875rem; line-height: 1.6; }
+      .qf-note { margin: 0; font-size: .8rem; line-height: 1.45; color: #6b6890; }
+      .qf-note.bad { color: #a01c2c; }
       /* Answer buttons: roomier, and the chosen one coloured by meaning (Available, Not, Draft, NA).
          Streamlit marks the chosen segment with aria-checked; the order of options is fixed. */
       [class*="st-key-q_"] button[data-variant="segmented_control"] { min-height: 40px; padding: 0 18px; font-weight: 500; }
@@ -592,8 +605,6 @@ def _on_text(form: str, qid: str, attr: str, key: str) -> None:
 def _to_text(v) -> str:
     if v is None:
         return ""
-    if isinstance(v, date):
-        return v.isoformat()
     if isinstance(v, list):  # multi-select
         return scoring.MULTI_SEP.join(v)
     if isinstance(v, float):
@@ -615,7 +626,81 @@ def _on_none(form: str, qid: str, fkey: str, key: str) -> None:
     db.save_detail_later(user()["id"], form, qid, fkey, value)
 
 
+def _iso(day: int | None, month: int | None, year: int | None) -> str | None:
+    """The ISO date for three chosen parts, or None while a part is missing or the day does not exist."""
+    if not (day and month and year):
+        return None
+    try:
+        return date(year, month, day).isoformat()
+    except ValueError:  # 31 April, 29 February in a non-leap year
+        return None
+
+
+def _on_date(form: str, qid: str, fkey: str, key: str) -> None:
+    """Day, month or year changed: save the date once all three form a real date, otherwise save it as empty,
+    so the score never counts a date the boxes do not show."""
+    value = _iso(*(st.session_state.get(f"{key}_{p}") for p in DATE_PARTS)) or ""
+    info = _answer(form, qid)["info"]
+    if info.get(fkey, "") != value:
+        info[fkey] = value
+        db.save_detail_later(user()["id"], form, qid, fkey, value)
+
+
 # ---------- Rendering ----------
+
+def _note(text: str, bad: bool = False) -> None:
+    """A small line under a field. Escaped, because it can quote saved values."""
+    st.html(f'<p class="qf-note{" bad" if bad else ""}">{escape(text)}</p>')
+
+
+def _years(t: str, saved: int | None) -> list[int]:
+    """Year choices. Past dates (registrations, meetings held): this year first, back to 1850. Expiry and
+    upcoming dates: from five years ago to 30 ahead, oldest first. A saved year outside the list is added,
+    so every saved date still shows."""
+    this = int(today()[:4])
+    if t == "d":
+        years = list(range(this, FIRST_YEAR - 1, -1))
+    else:
+        years = list(range(this - YEARS_BACK, this + YEARS_AHEAD + 1))
+    if saved is not None and saved not in years:
+        years = sorted(years + [saved], reverse=t == "d")
+    return years
+
+
+def _date_field(form: str, q: dict, f: dict, raw: str, key: str) -> None:
+    """A date as Day, Month and Year boxes, saved as an ISO date once all three form a real date.
+    Typing filters each list: "195" in Year shows 1950 to 1959."""
+    t, label = f["type"], f["label"]
+    none = t == "eo" and raw == "none"
+    d = None if none else scoring._date(raw)
+    # "Does not expire" shows its own empty boxes, so unticking it brings back empty boxes that match the
+    # saved "", not a date that is no longer saved.
+    keys = [f"{key}_{p}{'_off' if none else ''}" for p in DATE_PARTS]
+    args = (form, q["id"], f["key"], key)
+    years = _years(t, d.year if d else None)
+    with st.container(gap="xxsmall"):
+        st.html(f'<p class="qf-label">{escape(label)}</p>')
+        with st.container(horizontal=True, gap="xsmall", wrap=False):
+            day = st.selectbox(f"{label}: day", DAYS, index=d.day - 1 if d else None, placeholder="Day",
+                               filter_mode="prefix", disabled=none, label_visibility="collapsed",
+                               key=keys[0], on_change=_on_date, args=args)
+            month = st.selectbox(f"{label}: month", MONTH_NUMS, index=d.month - 1 if d else None,
+                                 format_func=lambda m: MONTH_FULL[m - 1][:3], placeholder="Month",
+                                 filter_mode="prefix", disabled=none, label_visibility="collapsed",
+                                 key=keys[1], on_change=_on_date, args=args)
+            year = st.selectbox(f"{label}: year", years, index=years.index(d.year) if d else None,
+                                placeholder="Year", filter_mode="prefix", disabled=none,
+                                label_visibility="collapsed", key=keys[2], on_change=_on_date, args=args)
+        missing = [name for name, v in (("day", day), ("month", month), ("year", year)) if not v]
+        if 0 < len(missing) < 3:
+            _note(f"Also choose the {' and '.join(missing)} to save this date.")
+        elif not missing and _iso(day, month, year) is None:
+            _note(f"{MONTH_FULL[month - 1]} {year} has only {calendar.monthrange(year, month)[1]} days. "
+                  "Choose another day.", bad=True)
+    if t == "eo":
+        st.checkbox("Does not expire", value=none, key=key + "_none", on_change=_on_none,
+                    args=(form, q["id"], f["key"], key + "_none"))
+
 
 def _field(form: str, q: dict, f: dict, raw: str) -> None:
     key = f"{form}_{q['id']}_{f['key']}"
@@ -623,24 +708,26 @@ def _field(form: str, q: dict, f: dict, raw: str) -> None:
     args = (form, q["id"], f["key"], key, t)
     if t == "s" and f.get("multi"):
         opts = f["options"]
-        chosen = [o for o in (raw or "").split(scoring.MULTI_SEP) if o in opts]
-        st.multiselect(label, opts, default=chosen, placeholder="Choose one or more",
+        saved = [o for o in (raw or "").split(scoring.MULTI_SEP) if o]
+        st.multiselect(label, opts, default=[o for o in saved if o in opts], placeholder="Choose one or more",
                        key=key, on_change=_on_field, args=args)
+        unknown = [o for o in saved if o not in opts]  # old data or a renamed option: say what is not shown
+        if unknown:
+            _note(f"Saved earlier but not in the list, so not shown: {', '.join(unknown)}. "
+                  "Change the choices above to save the list again.", bad=True)
     elif t == "s":
         opts = f["options"]
         st.selectbox(label, opts, index=opts.index(raw) if raw in opts else None, placeholder="Choose",
                      key=key, on_change=_on_field, args=args)
     elif t in scoring.DATE_TYPES:
-        none = t == "eo" and raw == "none"
-        d = scoring._date(raw)
-        st.date_input(label, value=None if none else d, min_value=MIN_DATE,
-                      max_value=date.today() if t == "d" else MAX_DATE, format="DD/MM/YYYY",
-                      disabled=none, key=key, on_change=_on_field, args=args)
-        if t == "eo":
-            st.checkbox("Does not expire", value=none, key=key + "_none", on_change=_on_none,
-                        args=(form, q["id"], f["key"], key + "_none"))
+        _date_field(form, q, f, raw, key)
     elif t in scoring.NUM_TYPES:
         n = scoring._num(raw) if raw else None
+        if n is not None and not 0 <= n <= (100 if t == "p" else 10**15):
+            # Saved before the current limits (or edited in the database): an out-of-range value would stop
+            # the whole section with an error, so show the box empty and say why.
+            _note(f"The saved value {n:g} is not allowed here. Enter it again.", bad=True)
+            n = None
         if f.get("int"):
             st.number_input(label, min_value=0, max_value=10**15, step=1, value=None if n is None else int(n),
                             placeholder="Enter a whole number", key=key, on_change=_on_field, args=args)

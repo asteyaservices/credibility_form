@@ -3,7 +3,7 @@
 import json
 import os
 import sys
-from datetime import datetime
+from datetime import date, datetime
 
 import pytest
 
@@ -296,3 +296,102 @@ def test_charitable_purposes_is_a_multi_select_and_saves_every_choice():
     saved = fake_db.load_answers(user["id"], "detailed")["C03"]["info"]["k2"]
     assert saved == scoring.MULTI_SEP.join(["Education", "Medical relief"])
     assert [m.key for m in at.multiselect] == ["detailed_C03_k2"]  # the other dropdowns stay single-choice
+
+
+def open_detailed(user: dict, section: str = "C") -> AppTest:
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=60)
+    at.session_state["user"] = user
+    at.session_state["form_choice"] = "detailed"
+    at.switch_page("app_pages/assessment.py").run()
+    at.button(key=f"nav_detailed_{section}").click().run()
+    assert not at.exception, [e.value for e in at.exception]
+    return at
+
+
+def saved_detail(user: dict, qid: str, key: str) -> str:
+    return fake_db.load_answers(user["id"], "detailed").get(qid, {}).get("info", {}).get(key, "")
+
+
+def test_dates_are_day_month_year_boxes_with_years_back_to_1850():
+    user = make_user()
+    fake_db.save_answer(user["id"], "detailed", "C01", {"status": "A"})
+    at = open_detailed(user)
+    this = date.today().year
+    assert not at.get("date_input")  # no calendar left in the forms: it listed only 20 years
+    years = at.selectbox(key="detailed_C01_k2_yy")
+    assert years.options[0] == str(this) and years.options[-1] == "1850"  # newest first, back to 1850
+    assert at.selectbox(key="detailed_C01_k2_mm").options[7] == "Aug"
+    at.selectbox(key="detailed_C01_k2_dd").set_value(15).run()
+    at.selectbox(key="detailed_C01_k2_mm").set_value(8).run()
+    assert saved_detail(user, "C01", "k2") == ""  # not saved until the year is chosen too
+    assert "Also choose the year to save this date." in html(at)
+    at.selectbox(key="detailed_C01_k2_yy").set_value(1950).run()
+    assert not at.exception
+    assert saved_detail(user, "C01", "k2") == "1950-08-15"
+    assert "Also choose" not in html(at)
+    expiry = at.selectbox(key="detailed_C01_k3_yy")  # expiry dates: from 5 years ago to 30 ahead, oldest first
+    assert expiry.options[0] == str(this - 5) and expiry.options[-1] == str(this + 30)
+
+
+def test_a_day_the_month_does_not_have_is_not_saved():
+    user = make_user()
+    fake_db.save_answer(user["id"], "detailed", "C01", {"status": "A"})
+    fake_db.save_detail(user["id"], "detailed", "C01", "k2", "2023-02-15")
+    at = open_detailed(user)
+    at.selectbox(key="detailed_C01_k2_dd").set_value(31).run()
+    assert saved_detail(user, "C01", "k2") == ""  # the score never counts a date the boxes do not show
+    assert "February 2023 has only 28 days." in html(at)
+    at.selectbox(key="detailed_C01_k2_dd").set_value(28).run()
+    assert saved_detail(user, "C01", "k2") == "2023-02-28"
+    assert "has only" not in html(at)
+
+
+def test_saved_dates_outside_the_year_lists_still_show():
+    user = make_user()
+    fake_db.save_answer(user["id"], "detailed", "C01", {"status": "A"})
+    fake_db.save_detail(user["id"], "detailed", "C01", "k2", "2099-01-01")  # a past date that is in the future
+    fake_db.save_detail(user["id"], "detailed", "C01", "k3", "2150-06-30")  # an expiry far beyond the list
+    at = open_detailed(user)
+    assert at.selectbox(key="detailed_C01_k2_yy").value == 2099
+    assert at.selectbox(key="detailed_C01_k3_yy").value == 2150
+    assert "Registration date is in the future" in " ".join(w.value for w in at.warning)
+
+
+def test_does_not_expire_empties_and_locks_the_date_boxes():
+    user = make_user()
+    fake_db.save_answer(user["id"], "detailed", "C35", {"status": "A"})
+    fake_db.save_detail(user["id"], "detailed", "C35", "k3", "2030-05-01")
+    at = open_detailed(user)
+    assert at.selectbox(key="detailed_C35_k3_yy").value == 2030
+    at.checkbox(key="detailed_C35_k3_none").check().run()
+    assert saved_detail(user, "C35", "k3") == "none"
+    off = [at.selectbox(key=f"detailed_C35_k3_{p}_off") for p in ("dd", "mm", "yy")]
+    assert all(b.disabled and b.value is None for b in off)
+    at.checkbox(key="detailed_C35_k3_none").uncheck().run()
+    assert saved_detail(user, "C35", "k3") == ""
+    assert [at.selectbox(key=f"detailed_C35_k3_{p}").value for p in ("dd", "mm", "yy")] == [None] * 3
+
+
+def test_saved_values_the_boxes_cannot_show_are_named_not_fatal():
+    user = make_user()
+    fake_db.save_answer(user["id"], "detailed", "C03", {"status": "A"})
+    fake_db.save_detail(user["id"], "detailed", "C03", "k2", "Education; Cricket")  # old or renamed option
+    fake_db.save_answer(user["id"], "detailed", "C29", {"status": "A"})
+    fake_db.save_detail(user["id"], "detailed", "C29", "k2", "150")  # a percentage above 100 stopped the section
+    at = open_detailed(user)
+    assert at.multiselect(key="detailed_C03_k2").value == ["Education"]
+    page = html(at)
+    assert "not in the list, so not shown: Cricket." in page
+    assert "The saved value 150 is not allowed here." in page
+    assert at.number_input(key="detailed_C29_k2").value is None
+
+
+def test_year_lists_and_real_dates():
+    import ui
+    this = date.today().year
+    past = ui._years("d", None)
+    assert past[0] == this and past[-1] == 1850 and len(past) == this - 1849
+    assert ui._years("e", None) == list(range(this - 5, this + 31))
+    assert ui._years("e", 2150)[-1] == 2150 and ui._years("d", 2099)[0] == 2099
+    assert ui._iso(29, 2, 2024) == "2024-02-29" and ui._iso(29, 2, 2023) is None
+    assert ui._iso(31, 4, 2020) is None and ui._iso(None, 4, 2020) is None

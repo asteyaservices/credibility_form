@@ -18,12 +18,18 @@ user `asteya` and the host name `assessment.example.org`: replace them in both f
    cd /opt/credibility
    sudo python3 -m venv .venv && sudo .venv/bin/pip install -r requirements.txt
    ```
-2. Database: `mysql -u root -p < schema.sql`, then a user for the app with rights on this database only:
+2. Database: `sudo mysql < schema.sql` (on Ubuntu/Debian, root signs in through the socket, so
+   `mysql -u root -p` fails), then a user for the app with rights on this database only. Run `sudo mysql`:
    ```sql
-   CREATE USER 'ngo_app'@'localhost' IDENTIFIED BY '<long random password>';
-   GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES ON ngo_web_form.* TO 'ngo_app'@'localhost';
+   CREATE USER 'ngo_app'@'127.0.0.1' IDENTIFIED BY '<long random password>';
+   GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES ON ngo_web_form.* TO 'ngo_app'@'127.0.0.1';
    ```
-   (`CREATE` and `ALTER` are needed because the app adds missing tables and columns when it starts.)
+   Set `MYSQL_HOST=127.0.0.1` in `.env`. The app always connects over TCP, so an account made for
+   `'ngo_app'@'localhost'` is refused when MySQL runs with `skip_name_resolve`, and the site shows
+   "Service unavailable". Test the way the app connects:
+   `mysql --protocol=TCP -h 127.0.0.1 -u ngo_app -p ngo_web_form`.
+   Keep the whole grant: the app checks its tables on every start, so without `CREATE`, `ALTER` or
+   `REFERENCES` it does not start (every page shows "Service unavailable").
    If MySQL is on another machine, turn on TLS there and set `MYSQL_SSL_CA` in `.env` to its CA certificate.
 3. Settings: copy `.env.example` to `.env`, fill it in, and lock it down:
    ```bash
@@ -36,11 +42,18 @@ user `asteya` and the host name `assessment.example.org`: replace them in both f
 4. Service: copy `credibility.service`, set `STREAMLIT_SERVER_ALLOWED_HOSTS` to the real host name, then
    `sudo systemctl daemon-reload && sudo systemctl enable --now credibility`.
 5. HTTPS: get a certificate (for example `sudo certbot certonly --nginx -d assessment.example.org`), copy
-   `nginx.conf`, set the host name and certificate paths, then `sudo nginx -t && sudo systemctl reload nginx`.
-   Needs nginx 1.19.4 or newer.
+   `nginx.conf`, set the host name and certificate paths, then:
+   ```bash
+   sudo rm /etc/nginx/sites-enabled/default     # Debian/Ubuntu's sample site also claims default_server
+   sudo ln -s /etc/nginx/sites-available/credibility /etc/nginx/sites-enabled/
+   sudo nginx -t && sudo systemctl reload nginx
+   ```
+   nginx.org packages have no `sites-enabled`: copy the file to `/etc/nginx/conf.d/credibility.conf`.
+   Needs nginx 1.19.4 or newer. nginx must be the program on ports 80 and 443 (`sudo ss -ltnp | grep -E ':(80|443)\b'`);
+   if another service holds them, visitors reach that service instead of this app.
 6. Firewall: open 80 and 443 only. 8501 and 3306 stay closed to the outside.
-7. First admin: register in the app, then in MySQL
-   `UPDATE users SET role = 'admin' WHERE email = 'you@example.org';`
+7. First admin: register in the app, then
+   `sudo mysql ngo_web_form -e "UPDATE users SET role = 'admin' WHERE email = 'you@example.org';"`
 
 ## Why these settings
 
@@ -51,7 +64,7 @@ user `asteya` and the host name `assessment.example.org`: replace them in both f
   per-address limits off (per-account limits stay), so one busy network can never block the whole site.
 - `STREAMLIT_SERVER_ALLOWED_HOSTS`: the app's live connection refuses any other host name (protects against
   DNS rebinding). Tested: with it set, a connection for another host gets HTTP 403.
-- nginx adds the Content-Security-Policy (tested page by page), HSTS, clickjacking protection
+- nginx adds the Content-Security-Policy (checked through nginx in Chrome on every page), HSTS, clickjacking protection
   (`frame-ancestors 'none'`, `X-Frame-Options`), `nosniff`, a referrer policy and `noindex`; hides server
   version banners; blocks Streamlit's `/_stcore/metrics` and `/_stcore/agent/`; allows only GET (and PUT and
   DELETE for uploads); and drops requests for unknown host names.
@@ -65,7 +78,15 @@ curl -sI https://assessment.example.org/ | grep -iE 'content-security|strict-tra
 curl -s -o /dev/null -w '%{http_code}\n' https://assessment.example.org/_stcore/metrics      # 404
 curl -s -o /dev/null -w '%{http_code}\n' -X POST https://assessment.example.org/                # 403
 curl -sk -o /dev/null -w '%{http_code}\n' -H 'Host: other.example' https://<server IP>/          # 000 (dropped)
+# The live connection must open (101). 403 means nginx is not passing the host name on: the site will not load.
+curl -s --http1.1 --max-time 3 -o /dev/null -w '%{http_code}\n' -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
+  -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' \
+  -H 'Origin: https://assessment.example.org' https://assessment.example.org/_stcore/stream          # 101
 ```
+
+Then open the site in a browser and sign in. The checks above pass even on some setups where the page
+never loads. If it stays blank, `journalctl -u credibility | grep "Rejecting WebSocket"` shows a host name
+problem.
 
 Also run an external TLS check (for example SSL Labs) and confirm DNS has no stale records pointing to
 retired servers.
