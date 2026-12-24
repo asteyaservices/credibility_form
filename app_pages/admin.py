@@ -213,7 +213,7 @@ with overview:
             table = table[table["org_name"].str.contains(search, case=False, regex=False)]
 
         st.dataframe(
-            table.drop(columns="id"), hide_index=True, alt="All registered NGOs with their latest score on each form",
+            table.drop(columns="id"), hide_index=True, placeholder="", alt="All registered NGOs with their latest score on each form",
             column_config={
                 "org_name": "Organisation", "name": "Contact", "email": "Email ID", "phone": "Phone",
                 "legal_form": "Registered as", "employees": "Employees", "foreign_contribution": "Foreign funds",
@@ -271,7 +271,7 @@ with people:
     else:
         st.caption("Choose a row to manage that account.")
         event = st.dataframe(
-            shown, hide_index=True, on_select="rerun", selection_mode="single-row", key="adm_users_table",
+            shown, hide_index=True, placeholder="", on_select="rerun", selection_mode="single-row", key="adm_users_table",
             alt="Registered users with their role, account state and last sign-in",
             column_config={"Registered": st.column_config.DatetimeColumn(format="DD MMM YYYY")})
         row = picked_row(event, view)
@@ -366,7 +366,7 @@ with common:
                 y=alt.Y("Parameter:N", sort="-x", title=None),
                 tooltip=["Parameter", "Text", "NGOs"])
             st.altair_chart(chart, alt="Parameters most often not met, by number of NGOs")
-            st.dataframe(top[["Parameter", "Text", "NGOs"]], hide_index=True, alt="Most common gaps")
+            st.dataframe(top[["Parameter", "Text", "NGOs"]], hide_index=True, placeholder="", alt="Most common gaps")
 
     if gform != "first":
         mods = pd.DataFrame(db.admin_latest_module_scores())
@@ -409,7 +409,7 @@ with one:
                 if not g.empty:
                     st.markdown(f"**Gaps in latest {ui.FORMS[latest_detail['form']]['name']}**")
                     g["Text"] = g["question_id"].map(ui.QUESTION_TEXT)
-                    st.dataframe(g[["question_id", "Text", "reason", "proof_failed"]], hide_index=True,
+                    st.dataframe(g[["question_id", "Text", "reason", "proof_failed"]], hide_index=True, placeholder="",
                                  alt="Gaps of the selected NGO",
                                  column_config={"question_id": "Parameter", "reason": "Reason",
                                                 "proof_failed": st.column_config.CheckboxColumn("Details failed")})
@@ -421,7 +421,7 @@ with one:
                 st.caption("No answers yet.")
             else:
                 answers["status"] = answers["status"].map(ui.STATUS).fillna("")
-                st.dataframe(answers, hide_index=True, alt="All answers and key details of the selected NGO")
+                st.dataframe(answers, hide_index=True, placeholder="", alt="All answers and key details of the selected NGO")
                 st.download_button("Download this NGO's answers (CSV)", csv(answers), f"answers_{uid}.csv",
                                    "text/csv", icon=":material/download:")
 
@@ -445,7 +445,7 @@ with expert:
                 "Asked on": pd.to_datetime(rv["asked_at"])})
             keep_selection("adm_g_table", rv["id"])
             st.caption("Choose a row to accept or close the request, add reports and see the NGO's documents.")
-            ev = st.dataframe(table, hide_index=True, on_select="rerun", selection_mode="single-row",
+            ev = st.dataframe(table, hide_index=True, placeholder="", on_select="rerun", selection_mode="single-row",
                               key="adm_g_table", alt="Expert-Guided requests, newest first",
                               column_config={"Asked on": st.column_config.DatetimeColumn(format="DD MMM YYYY"),
                                              "Note": st.column_config.TextColumn(width="large")})
@@ -518,7 +518,7 @@ with activity:
         st.info("No admin changes yet.")
     else:
         log["action"] = log["action"].map(ACTIONS).fillna(log["action"])
-        st.dataframe(log[["created_at", "admin", "action", "org_name", "email", "detail"]], hide_index=True,
+        st.dataframe(log[["created_at", "admin", "action", "org_name", "email", "detail"]], hide_index=True, placeholder="",
                      alt="Admin changes, newest first",
                      column_config={"created_at": st.column_config.DatetimeColumn("When", format="DD MMM YYYY, HH:mm"),
                                     "admin": "By", "action": "Change", "org_name": "Organisation",
