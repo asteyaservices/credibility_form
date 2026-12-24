@@ -19,6 +19,10 @@ user `asteya` and the host name `assessment.example.org`: replace them in both f
    cd /opt/credibility
    sudo python3 -m venv .venv && sudo .venv/bin/pip install -r requirements.txt
    ```
+   Upgrading a copy installed before December 2026? Rebuild `.venv` the same way: the MySQL driver now
+   needs the `cryptography` package when MySQL's TLS is off, and without it the app fails after every MySQL
+   restart. Once the site works, save the exact versions for the next install with
+   `sudo .venv/bin/pip freeze > constraints.txt`, and install later with `-r requirements.txt -c constraints.txt`.
 2. Database: `sudo mysql < schema.sql` (on Ubuntu/Debian, root signs in through the socket, so
    `mysql -u root -p` fails), then a user for the app with rights on this database only. Run `sudo mysql`:
    ```sql
@@ -100,7 +104,8 @@ retired servers.
   sudo systemctl restart credibility`. Back up first.
 - Backups, daily, kept off the server: the database
   (`mysqldump --single-transaction --no-tablespaces -u <user> -p ngo_web_form > backup.sql`; without
-  `--no-tablespaces`, MySQL 8 asks for the PROCESS right the app account does not have) and the uploads folder, together,
-  so files and their database rows match. Test a restore now and then.
+  `--no-tablespaces`, MySQL 8 asks for the PROCESS right the app account does not have) and the uploads
+  folder, together, so files and their database rows match. Test a restore now and then. Keep backups for
+  30 days, then delete them: an erased account stays in older backups until they are gone.
 - Sign-in and registration limits are kept in memory: a restart clears them. Run one app process; with
   several, each would keep its own counts.
