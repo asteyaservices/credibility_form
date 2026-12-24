@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS users (
   active        TINYINT(1) NOT NULL DEFAULT 1,   -- 0: turned off by an admin, cannot sign in
   must_change_password TINYINT(1) NOT NULL DEFAULT 0,  -- 1: an admin reset it, so choose a new one at sign-in
   last_login_at DATETIME NULL,
+  email_verified_at DATETIME NULL,              -- set when the person typed the code emailed to them
   consent_at    DATETIME NOT NULL,
   created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_users_email (email)

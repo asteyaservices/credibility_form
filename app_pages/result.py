@@ -96,7 +96,7 @@ def dashboard(user_id: int, sub_id: int, form: str, snap_json: str) -> dict:
     return D.analyse(form, result, questions, MODULES, load_items())
 
 
-@st.cache_data(max_entries=100, show_spinner="Preparing the PDF…")
+@st.cache_data(max_entries=100, show_spinner=False)  # built on click: no spinner, no log noise
 def pdf_bytes(user_id: int, sub_id: int, form: str, snap_json: str, org: str, when: str) -> bytes:
     d = dashboard(user_id, sub_id, form, snap_json)
     s = json.loads(snap_json)
@@ -105,7 +105,7 @@ def pdf_bytes(user_id: int, sub_id: int, form: str, snap_json: str, org: str, wh
                              documents_checked=form == "guided")
 
 
-@st.cache_data(max_entries=100, show_spinner="Preparing the combined PDF…")
+@st.cache_data(max_entries=100, show_spinner=False)  # built on click: no spinner, no log noise
 def combined_bytes(user_id: int, forms: tuple, org: str) -> bytes:
     """forms: ((form, submission id, saved copy JSON, date shown), ...) for every submitted form."""
     parts = {}

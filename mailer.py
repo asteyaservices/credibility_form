@@ -84,6 +84,24 @@ def send(to: str, subject: str, text: str, html: str | None = None, reply_to: st
     return True
 
 
+# ---------- Email ID check ----------
+
+def email_code(code: str, owner: str, minutes: int) -> tuple[str, str, str]:
+    """Subject, plain text and HTML of the code that proves the person owns their email ID. Fixed wording
+    only: nothing a visitor typed goes into this email, so it cannot carry someone else's message."""
+    subject = f"Your confirmation code: {code} | {owner}"
+    text = (f"Your code to confirm this email ID for the NGO Credibility Assessment is {code}.\n\n"
+            f"It works for {minutes} minutes. If you did not ask for it, ignore this email: nothing happens "
+            f"without the code.\n\nTeam {owner}\n")
+    e = escape
+    html = (f'<!DOCTYPE html><html><body style="font-family:Arial,Helvetica,sans-serif;color:#1d1836">'
+            f'<p>Your code to confirm this email ID for the NGO Credibility Assessment is</p>'
+            f'<p style="font-size:28px;font-weight:bold;letter-spacing:6px;color:#3b2a9b">{e(code)}</p>'
+            f'<p>It works for {minutes} minutes. If you did not ask for it, ignore this email: nothing happens '
+            f'without the code.</p><p>Team {e(owner)}</p></body></html>')
+    return subject, text, html
+
+
 # ---------- Expert-Guided Assessment ----------
 
 def _call_line(contact_by: str, day_text: str | None, slot: str | None) -> str:

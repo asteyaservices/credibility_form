@@ -299,3 +299,23 @@ def test_a_flood_of_new_keys_keeps_lockouts_in_force(monkeypatch):
 @pytest.mark.parametrize("email", ["josé@ngo.org", "ｒａｖｉ@ngo.org", "asha\x00@ngo.org", "as\x7fha@ngo.org"])
 def test_new_email_ids_are_plain_ascii(email):
     assert not auth.valid_email(email)
+
+
+def test_a_stranger_guessing_elsewhere_does_not_lock_the_owner_out(monkeypatch):
+    make_user()
+    where = {"ip": "198.51.100.1"}
+    monkeypatch.setattr(ui, "client_ip", lambda: where["ip"])
+    at = app("app_pages/signin.py")
+    for _ in range(5):
+        try_sign_in(at, "asha@ngo.org", "wrong-password")
+    try_sign_in(at, "asha@ngo.org", "Seva-Trust-2026")
+    assert "Too many attempts" in html(at)  # the guesser's own address is stopped
+    where["ip"] = "203.0.113.50"  # the owner, from the office
+    owner = try_sign_in(app("app_pages/signin.py"), "asha@ngo.org", "Seva-Trust-2026")
+    assert owner.session_state["user"]["email"] == "asha@ngo.org"
+
+
+def test_ipv6_addresses_are_limited_by_their_64_network():
+    assert ui.limit_key("2001:db8:1:2:aaaa::1") == ui.limit_key("2001:db8:1:2:ffff::9") == "2001:db8:1:2::/64"
+    assert ui.limit_key("::ffff:203.0.113.5") == "203.0.113.5" and ui.limit_key("203.0.113.5") == "203.0.113.5"
+    assert ui.limit_key("::1") is None

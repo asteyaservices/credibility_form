@@ -59,6 +59,14 @@ def update_password(uid, h):
     USERS[uid]["must_change_password"] = 0
 
 
+def email_verified(uid):
+    return bool(USERS[uid].get("email_verified_at"))
+
+
+def mark_email_verified(uid):
+    USERS[uid]["email_verified_at"] = datetime.now()
+
+
 def mark_login(uid):
     USERS[uid]["last_login_at"] = datetime.now()
 
@@ -335,17 +343,19 @@ def admin_assist_requests():
 def admin_assist_set_status(admin_id, rid, status):
     r = next(x for x in REQUESTS if x["id"] == rid)
     if r["status"] not in (("interested",) if status == "accepted" else OPEN):
-        return
+        return {"changed": False, "copied": False}
     r["status"] = status
     uid = r["user_id"]
-    if status == "accepted" and not any(u == uid and f == "guided" for (u, f, q) in ANSWERS):
+    copied = status == "accepted" and not any(u == uid and f == "guided" for (u, f, q) in ANSWERS)
+    if copied:
         for (u, f, q), a in list(ANSWERS.items()):
             if u == uid and f == "detailed":
                 ANSWERS[(u, "guided", q)] = dict(a)
         for (u, f, q, k), v in list(DETAILS.items()):
             if u == uid and f == "detailed":
-                DETAILS[(u, "guided", q, k)] = v
+                DETAILS.setdefault((u, "guided", q, k), v)
     _log(admin_id, uid, f"guided_{status}", f"Expert-Guided request {rid}")
+    return {"changed": True, "copied": copied}
 
 
 def documents(uid, kind):
@@ -393,6 +403,8 @@ def admin_erase_user(admin_id, uid, notice_version):
             c["user_id"] = None
     for x in ADMIN_LOG:
         if x["user_id"] == uid:
+            if x["action"] != "erase_account":
+                x["detail"] = "[erased]"
             x["user_id"] = None
     for table in (ANSWERS, DETAILS, PLANS):
         for k in [k for k in table if k[0] == uid]:

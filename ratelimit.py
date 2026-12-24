@@ -14,11 +14,17 @@ _lock = threading.Lock()
 _hits: dict[tuple[str, str], deque] = {}
 
 # (attempts, window in seconds)
-SIGNIN_PER_EMAIL = (5, 15 * 60)     # 5 wrong passwords for one account in 15 minutes, then wait
+SIGNIN_PER_EMAIL = (5, 15 * 60)     # 5 wrong passwords for one account from one address in 15 minutes
+# ...and from all addresses together. Counting per account AND address means a stranger guessing from their
+# own address locks out only themselves, not the account's owner; this wider cap still stops a spread-out
+# attack on one account.
+SIGNIN_PER_ACCOUNT = (50, 15 * 60)
 SIGNIN_PER_IP = (20, 15 * 60)       # 20 failed sign-ins from one address in 15 minutes
 # 30 new accounts from one address in an hour: stops scripted sign-ups, while an office, a workshop on one
 # Wi-Fi, or mobile users behind a carrier's shared address can still register
 REGISTER_PER_IP = (30, 60 * 60)
+EMAIL_CODE_PER_USER = (3, 60 * 60)  # email confirmation codes for one account in an hour
+GUIDED_PER_IP = (5, 24 * 60 * 60)   # Expert-Guided requests from one address in a day (call slots are scarce)
 MAX_KEYS = 50_000
 
 
@@ -46,7 +52,8 @@ def _evict(now: float) -> None:
     new keys, the oldest keys that are NOT locked out. A key at its limit is a lockout in force: keep it."""
     if len(_hits) <= MAX_KEYS:
         return
-    rules = {"signin_email": SIGNIN_PER_EMAIL, "signin_ip": SIGNIN_PER_IP, "register_ip": REGISTER_PER_IP}
+    rules = {"signin_email": SIGNIN_PER_EMAIL, "signin_account": SIGNIN_PER_ACCOUNT, "signin_ip": SIGNIN_PER_IP, "register_ip": REGISTER_PER_IP,
+             "email_code": EMAIL_CODE_PER_USER, "guided_ip": GUIDED_PER_IP}
     longest = max(w for _, w in rules.values())
     locked = set()
     for k, q in list(_hits.items()):

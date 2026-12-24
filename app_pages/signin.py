@@ -24,14 +24,19 @@ def sign_in() -> None:
         # Limit the account itself, not the spelling typed: MySQL matches 'ásha@' and full-width letters to
         # the same row, and each spelling would otherwise get 5 fresh guesses
         who = f"user:{row['id']}" if row else unicodedata.normalize("NFKC", email).casefold()
+        # 5 tries per account from this address (so a stranger elsewhere cannot lock the owner out), 50 per
+        # account in all. Without a known address (no TRUST_PROXY), 5 per account, as before.
+        here = f"{who}|{ip}" if ip else who
         # Check and count in one step, so many tabs pressing Sign in at once cannot all get past the check
-        wait = RL.attempt(("signin_email", who, RL.SIGNIN_PER_EMAIL), ("signin_ip", ip, RL.SIGNIN_PER_IP))
+        wait = RL.attempt(("signin_email", here, RL.SIGNIN_PER_EMAIL), ("signin_account", who, RL.SIGNIN_PER_ACCOUNT),
+                          ("signin_ip", ip, RL.SIGNIN_PER_IP))
         if wait:
             # Too many wrong passwords: stop guessing, whatever the password now is
             errors["si_password"] = f"Too many attempts. Please wait {RL.wait_text(wait)} and try again."
         elif auth.verify_or_dummy(password, row["password_hash"] if row else None):
-            RL.clear("signin_email", who)
-            RL.release("signin_ip", ip)  # the address limit counts failed sign-ins only
+            RL.clear("signin_email", here)
+            RL.release("signin_account", who)
+            RL.release("signin_ip", ip)  # the account and address limits count failed sign-ins only
             if not row.get("active", 1):
                 errors["si_password"] = f"This account is turned off. Write to {ui.CONTACT}."
             else:

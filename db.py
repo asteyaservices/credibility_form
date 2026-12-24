@@ -8,6 +8,7 @@ import json
 import logging
 import os
 import queue
+import re
 import secrets
 import threading
 import time
@@ -42,8 +43,11 @@ def _load_streamlit_secrets() -> None:
 
         def take(prefix: str, mapping) -> None:
             for key, value in mapping.items():
-                if hasattr(value, "items"):  # a [section]
-                    take(f"{prefix}{key}.", value)
+                if hasattr(value, "items"):  # a [section]: only [mysql] and [connections.mysql] hold our settings
+                    if f"{prefix}{key}".lower() in ("mysql", "connections", "connections.mysql"):
+                        take(f"{prefix}{key}.", value)
+                    continue
+                if prefix.lower() == "connections.":  # loose keys under [connections] are not ours
                     continue
                 found.append(prefix + key)
                 name = key.upper()
@@ -88,6 +92,12 @@ def _ssl_options() -> dict | None:
     return {"ca": ca, "check_hostname": True} if ca else None
 
 
+def _utc_offset() -> str:
+    """The app's own UTC offset as MySQL wants it, e.g. '+05:30' (from TZ in the service file)."""
+    z = datetime.now().astimezone().strftime("%z")
+    return f"{z[:3]}:{z[3:]}"
+
+
 def _connect():
     return pymysql.connect(
         host=os.getenv("MYSQL_HOST", "localhost"),
@@ -103,7 +113,8 @@ def _connect():
         # read timeout is none. A row lock held elsewhere gives up after 10 s instead of MySQL's 50 s.
         read_timeout=30,
         write_timeout=30,
-        init_command="SET SESSION innodb_lock_wait_timeout = 10",
+        # Same clock as the app: CURRENT_TIMESTAMP defaults then match the times the app writes itself.
+        init_command=f"SET SESSION innodb_lock_wait_timeout = 10, time_zone = '{_utc_offset()}'",
         ssl=_ssl_options(),
     )
 
@@ -141,6 +152,17 @@ def _acquire():
             _close(conn)
 
 
+def _drain() -> None:
+    """One connection failed: after a MySQL restart all pooled ones are dead, so close them all now rather
+    than let each fail one more page action."""
+    while True:
+        try:
+            conn, _ = _pool.get_nowait()
+        except queue.Empty:
+            return
+        _close(conn)
+
+
 def _release(conn, broken: bool) -> None:
     if broken:
         _close(conn)
@@ -161,6 +183,7 @@ def cursor():
             yield cur
     except _BROKEN:
         broken = True
+        _drain()
         raise
     finally:
         _release(conn, broken)
@@ -177,7 +200,9 @@ def transaction():
         conn.commit()
     except Exception as e:
         broken = isinstance(e, _BROKEN)
-        if not broken:
+        if broken:
+            _drain()
+        else:
             conn.rollback()
         raise
     finally:
@@ -262,8 +287,15 @@ def ensure_schema() -> None:
     Every statement is CREATE TABLE IF NOT EXISTS, so this is safe to run any number of times and
     never alters or drops an existing table."""
     with cursor() as cur:
+        # Create only the tables that are missing: MySQL checks the CREATE and REFERENCES rights even for
+        # CREATE TABLE IF NOT EXISTS on a table that exists, so a complete database then needs no DDL rights.
+        cur.execute("SELECT table_name AS t FROM information_schema.tables WHERE table_schema = DATABASE()")
+        tables = {r["t"].lower() for r in cur.fetchall()}
         for s in schema_statements():
             if s.upper().startswith(("CREATE DATABASE", "USE ")):
+                continue
+            m = re.match(r"CREATE TABLE IF NOT EXISTS (\w+)", s, re.I)
+            if m and m.group(1).lower() in tables:
                 continue
             cur.execute(s)
         # Columns added after the first release: CREATE TABLE IF NOT EXISTS skips an existing table,
@@ -295,6 +327,16 @@ def migrate_v18_fields() -> int:
 
     ids = list(scoring.V18_FIELD_MOVES)
     marks = ", ".join(["%s"] * len(ids))
+    # First a plain read (no locks): on every start after the first, nothing needs moving, and the locked
+    # transaction below would hold up autosaves on these parameters for nothing.
+    with cursor() as cur:
+        cur.execute(f"SELECT user_id, form, question_id, field_key, value FROM answer_details "
+                    f"WHERE question_id IN ({marks})", ids)
+        seen: dict[tuple, dict] = {}
+        for r in cur.fetchall():
+            seen.setdefault((r["user_id"], r["form"], r["question_id"]), {})[r["field_key"]] = r["value"] or ""
+    if all(scoring.upgrade_info(qid, info) is info for (_, _, qid), info in seen.items()):
+        return 0
     with transaction() as cur:
         cur.execute(f"SELECT user_id, form, question_id, field_key, value FROM answer_details "
                     f"WHERE question_id IN ({marks}) FOR UPDATE", ids)
@@ -321,6 +363,7 @@ _NEW_USER_COLUMNS = [
     ("active", "active TINYINT(1) NOT NULL DEFAULT 1 AFTER role"),
     ("must_change_password", "must_change_password TINYINT(1) NOT NULL DEFAULT 0 AFTER active"),
     ("last_login_at", "last_login_at DATETIME NULL AFTER must_change_password"),
+    ("email_verified_at", "email_verified_at DATETIME NULL AFTER last_login_at"),
 ]
 
 
@@ -403,6 +446,18 @@ def update_password(user_id: int, password_hash: str) -> None:
     with cursor() as cur:
         cur.execute("UPDATE users SET password_hash = %s, must_change_password = 0 WHERE id = %s",
                     (password_hash, user_id))
+
+
+def email_verified(user_id: int) -> bool:
+    with cursor() as cur:
+        cur.execute("SELECT email_verified_at FROM users WHERE id = %s", (user_id,))
+        row = cur.fetchone()
+    return bool(row and row["email_verified_at"])
+
+
+def mark_email_verified(user_id: int) -> None:
+    with cursor() as cur:
+        cur.execute("UPDATE users SET email_verified_at = %s WHERE id = %s", (datetime.now(), user_id))
 
 
 def mark_login(user_id: int) -> None:
@@ -761,6 +816,9 @@ def admin_erase_user(admin_id: int, user_id: int, notice_version: str) -> list[s
                                                 "source": "erasure"}, "withdrawn")
         cur.execute("SELECT stored_name FROM documents WHERE user_id = %s", (user_id,))
         files = [r["stored_name"] for r in cur.fetchall()]
+        # Keep the action and time as proof, not report titles or file names (they can name the person)
+        cur.execute("UPDATE admin_log SET detail = '[erased]' WHERE user_id = %s AND action <> 'erase_account'",
+                    (user_id,))
         cur.execute("UPDATE admin_log SET user_id = NULL WHERE user_id = %s", (user_id,))
         cur.execute("DELETE FROM users WHERE id = %s", (user_id,))  # consents.user_id becomes NULL
         _log(cur, admin_id, None, "erase_account", f"Account {user_id} erased on request ({len(files)} files)")
@@ -839,9 +897,10 @@ def admin_assist_requests() -> list[dict]:
         return list(cur.fetchall())
 
 
-def admin_assist_set_status(admin_id: int, request_id: int, status: str) -> None:
+def admin_assist_set_status(admin_id: int, request_id: int, status: str) -> dict:
     """Accept or close a request. Accepting carries the NGO's Detailed diagnostic answers over to the
-    Expert-Guided Assessment, unless it already has answers of its own."""
+    Expert-Guided Assessment, unless it already has answers of its own (a second engagement keeps them).
+    Returns {"changed": the status changed, "copied": Detailed answers were carried over}."""
     if status not in ("accepted", "closed"):
         raise ValueError(status)
     with transaction() as cur:
@@ -851,7 +910,8 @@ def admin_assist_set_status(admin_id: int, request_id: int, status: str) -> None
             raise ValueError("no such request")
         allowed_from = ("interested",) if status == "accepted" else ("interested", "accepted")
         if row["status"] not in allowed_from:  # e.g. two admins clicked at once: nothing to do
-            return
+            return {"changed": False, "copied": False}
+        copied = False
         uid = row["user_id"]
         cur.execute("UPDATE assist_requests SET status = %s WHERE id = %s", (status, request_id))
         if status == "accepted":
@@ -860,10 +920,13 @@ def admin_assist_set_status(admin_id: int, request_id: int, status: str) -> None
                 cur.execute("INSERT INTO answers (user_id, form, question_id, status, na_reason, link) "
                             "SELECT user_id, 'guided', question_id, status, na_reason, link FROM answers "
                             "WHERE user_id = %s AND form = 'detailed'", (uid,))
-                cur.execute("INSERT INTO answer_details (user_id, form, question_id, field_key, value) "
+                copied = True
+                # IGNORE: guided key details can exist without guided answers; one would block the copy
+                cur.execute("INSERT IGNORE INTO answer_details (user_id, form, question_id, field_key, value) "
                             "SELECT user_id, 'guided', question_id, field_key, value FROM answer_details "
                             "WHERE user_id = %s AND form = 'detailed'", (uid,))
         _log(cur, admin_id, uid, f"guided_{status}", f"Expert-Guided request {request_id}")
+        return {"changed": True, "copied": copied}
 
 
 def documents(user_id: int, kind: str) -> list[dict]:

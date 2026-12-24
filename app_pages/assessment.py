@@ -53,6 +53,11 @@ if flash:
 
 def submit() -> None:
     """Score the answers stored in MySQL (not the screen) and save the submission."""
+    if form == "guided":  # closed meanwhile: no Submit either
+        ui.forget_assist()
+        if (ui.assist() or {}).get("status") != "accepted":
+            st.session_state["flash_guided"] = "This Expert-Guided Assessment is closed, so it cannot be submitted."
+            return
     db.flush()  # write any queued autosaves first, then score what MySQL holds
     stored = db.load_answers(user["id"], form)
     st.session_state.answers[form] = stored

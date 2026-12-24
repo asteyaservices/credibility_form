@@ -11,6 +11,8 @@ Have the wording checked by your legal adviser before going live; this is a star
 from __future__ import annotations
 
 import hashlib
+import hmac
+import os
 
 NOTICE_VERSION = "2026-12-23"
 
@@ -82,8 +84,15 @@ def sha256(text: str) -> str:
 
 def email_sha256(email: str) -> str:
     """Kept with consent records so they can be matched to a person after the account is erased,
-    without keeping the email ID itself."""
-    return sha256(email.strip().lower())
+    without keeping the email ID itself. With EMAIL_HASH_KEY set (a long random secret in .env, kept out of
+    the database and its backups), it is a keyed code: someone holding only a copy of the database cannot
+    find out which email IDs it holds by hashing guesses. Never change the key once records exist: old
+    codes would stop matching."""
+    email = email.strip().lower()
+    key = os.getenv("EMAIL_HASH_KEY")
+    if key:
+        return hmac.new(key.encode("utf-8"), email.encode("utf-8"), hashlib.sha256).hexdigest()
+    return sha256(email)
 
 
 def record(purpose: str, owner: str, contact: str, text: str, source: str) -> dict:

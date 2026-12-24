@@ -131,10 +131,18 @@ def sign_out_everywhere(uid: int) -> None:
 
 @admin_action
 def assist_status(rid: int, uid: int, status: str) -> None:
-    db.admin_assist_set_status(me["id"], rid, status)
-    st.session_state.adm_g_msg = (uid, "Request accepted. The NGO can now open the Expert-Guided Assessment; "
-                                       "their Detailed diagnostic answers were carried over." if status == "accepted"
-                                  else "Request closed. The NGO keeps its reports and results.")
+    done = db.admin_assist_set_status(me["id"], rid, status)
+    if not done["changed"]:
+        msg = "Nothing changed: the request had already been accepted or closed."
+    elif status == "closed":
+        msg = "Request closed. The NGO keeps its reports and results."
+    elif done["copied"]:
+        msg = ("Request accepted. The NGO can now open the Expert-Guided Assessment; their Detailed diagnostic "
+               "answers were carried over.")
+    else:
+        msg = ("Request accepted. The NGO can now open the Expert-Guided Assessment; their answers from the "
+               "earlier Expert-Guided Assessment are kept.")
+    st.session_state.adm_g_msg = (uid, msg)
 
 
 @admin_action

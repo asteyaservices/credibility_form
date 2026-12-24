@@ -1,6 +1,7 @@
 """Expert-Guided Assessment: call slots, uploads on disk, the NGO page, Home, Fill in and the Admin tab."""
 
 import os
+import re
 import sys
 from datetime import date, timedelta
 
@@ -259,11 +260,42 @@ def test_submitting_interest_emails_the_ngo_with_the_team_in_cc(monkeypatch):
                         mails.append((to, subject, cc)) or True)
     u = make_user()
     at = app_as(u, "app_pages/guided.py")
+    confirm_email(at, mails)
     at.selectbox(key="gi_by").set_value("Email").run()
     at.checkbox(key="gi_agree").check().run()
     at.button(key="gi_send").click().run()
-    assert mails == [("asha@ngo.org", mails[0][1], ["team@asteyaservices.com", "head@asteyaservices.com"])]
-    assert "Thank you" in mails[0][1]
+    assert mails[-1] == ("asha@ngo.org", mails[-1][1], ["team@asteyaservices.com", "head@asteyaservices.com"])
+    assert "Thank you" in mails[-1][1]
+
+
+def confirm_email(at: AppTest, mails: list) -> None:
+    """Ask for the code, read it from the email's subject, type it."""
+    assert not at.get("selectbox") or "gi_by" not in [w.key for w in at.selectbox]  # no form before the check
+    at.button(key="ev_send").click().run()
+    to, subject, cc = mails[-1]
+    assert to == "asha@ngo.org" and cc is None  # the code goes to the account's own address, no CC
+    at.text_input(key="ev_typed").set_value(re.search(r"\d{6}", subject).group())
+    at.form_submit_button[0].click().run()
+    assert not at.exception, [e.value for e in at.exception]
+
+
+def test_email_id_must_be_confirmed_before_asteya_writes(monkeypatch):
+    import mailer
+
+    mails, bodies = [], []
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.org")
+    monkeypatch.setattr(mailer, "send", lambda to, subject, text, html=None, reply_to=None, wait=False, cc=None:
+                        mails.append((to, subject, cc)) or bodies.append(text) or True)
+    u = make_user(name="Mallory", org="Confirm your bank details at evil.example")
+    at = app_as(u, "app_pages/guided.py")
+    at.button(key="ev_send").click().run()
+    assert "evil.example" not in bodies[-1] and "Mallory" not in bodies[-1]  # nothing the visitor typed
+    for _ in range(5):  # five wrong codes end the code
+        at.text_input(key="ev_typed").set_value("000000" if "000000" not in mails[-1][1] else "111111")
+        at.form_submit_button[0].click().run()
+    assert not fake_db.email_verified(u["id"])
+    assert "Too many wrong codes" in text(at)
+    assert not fake_db.REQUESTS
 
 
 def test_cc_header_is_set(monkeypatch):

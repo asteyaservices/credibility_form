@@ -7,6 +7,7 @@ background worker within moments (db.save_*_later), so clicks do not wait for th
 from __future__ import annotations
 
 import calendar
+import ipaddress
 import logging
 import os
 import time
@@ -344,7 +345,24 @@ def client_ip() -> str | None:
             ip = st.context.ip_address or ""
     except Exception:  # noqa: BLE001 - no request context (tests)
         return None
-    return None if ip in ("", "127.0.0.1", "::1", "localhost") else ip
+    return limit_key(ip)
+
+
+def limit_key(ip: str) -> str | None:
+    """The address a limit counts against. One IPv6 user usually holds a whole /64 network and can pick any
+    address in it, so IPv6 addresses are grouped by their /64."""
+    if not isinstance(ip, str) or ip.strip() in ("", "127.0.0.1", "::1", "localhost"):
+        return None
+    ip = ip.strip()
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip
+    if addr.version == 6:
+        if addr.ipv4_mapped:  # ::ffff:203.0.113.5 is the IPv4 address 203.0.113.5
+            return str(addr.ipv4_mapped)
+        return str(ipaddress.ip_network(f"{addr}/64", strict=False))
+    return str(addr)
 
 
 def session_user_from(row: dict) -> dict:
@@ -593,13 +611,29 @@ def _answer(form: str, qid: str) -> dict:
 
 # ---------- Callbacks: update the session store and MySQL ----------
 
+def _closed(form: str) -> bool:
+    """Expert-Guided answers can change only while Asteya's engagement is open: read the request afresh on
+    every change (not the one-minute copy), so closing it stops edits at once."""
+    if form != "guided":
+        return False
+    forget_assist()
+    if (assist() or {}).get("status") == "accepted":
+        return False
+    st.session_state["flash_guided"] = "This Expert-Guided Assessment is closed, so the change was not saved."
+    return True
+
+
 def _on_status(form: str, qid: str, key: str) -> None:
+    if _closed(form):
+        return
     a = _answer(form, qid)
     a["status"] = st.session_state[key]
     db.save_answer_later(user()["id"], form, qid, a)
 
 
 def _on_text(form: str, qid: str, attr: str, key: str) -> None:
+    if _closed(form):
+        return
     a = _answer(form, qid)
     a[attr] = (st.session_state[key] or "").strip()
     db.save_answer_later(user()["id"], form, qid, a)
@@ -616,6 +650,8 @@ def _to_text(v) -> str:
 
 
 def _on_field(form: str, qid: str, fkey: str, key: str, ftype: str) -> None:
+    if _closed(form):
+        return
     value = _to_text(st.session_state[key])
     if ftype in ("pan", "tan", "gst"):
         value = value.upper()
@@ -624,6 +660,8 @@ def _on_field(form: str, qid: str, fkey: str, key: str, ftype: str) -> None:
 
 
 def _on_none(form: str, qid: str, fkey: str, key: str) -> None:
+    if _closed(form):
+        return
     value = "none" if st.session_state[key] else ""
     _answer(form, qid)["info"][fkey] = value
     db.save_detail_later(user()["id"], form, qid, fkey, value)
@@ -642,6 +680,8 @@ def _iso(day: int | None, month: int | None, year: int | None) -> str | None:
 def _on_date(form: str, qid: str, fkey: str, key: str) -> None:
     """Day, month or year changed: save the date once all three form a real date, otherwise save it as empty,
     so the score never counts a date the boxes do not show."""
+    if _closed(form):
+        return
     value = _iso(*(st.session_state.get(f"{key}_{p}") for p in DATE_PARTS)) or ""
     info = _answer(form, qid)["info"]
     if info.get(fkey, "") != value:

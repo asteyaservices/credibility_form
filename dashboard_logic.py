@@ -285,7 +285,7 @@ def tiles(d: dict, answers: dict | None = None, profile: dict | None = None, tod
             continue
         name = d["items"][qid]["short_name"]
         v = (validity(d["questions"][qid], answers or {}, profile or {}, today)
-             if st == "A" and d["form"] == "detailed" and today else None)
+             if st == "A" and d["form"] in ("detailed", "guided") and today else None)
         a = acts.get(qid)
         if v:
             note = v["text"]
