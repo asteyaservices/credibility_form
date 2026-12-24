@@ -277,6 +277,7 @@ def confirm_email(at: AppTest, mails: list) -> None:
     at.text_input(key="ev_typed").set_value(re.search(r"\d{6}", subject).group())
     at.form_submit_button[0].click().run()
     assert not at.exception, [e.value for e in at.exception]
+    assert "Email ID confirmed" in str([x.value for x in at.success])
 
 
 def test_email_id_must_be_confirmed_before_asteya_writes(monkeypatch):

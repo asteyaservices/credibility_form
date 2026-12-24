@@ -198,6 +198,8 @@ with right, st.container(border=True, key="card_guided_interest"):
     if needs_email_check():
         email_check_card()
         st.stop()
+    if st.session_state.pop("ev_msg", None) == "Email ID confirmed.":  # just confirmed: say so once
+        st.success("Email ID confirmed. You can now submit your interest.", icon=":material/check_circle:")
     ui.section_title(":material/support_agent:", "Submit your interest")
     st.caption(f"We will contact {ui.md(user['name'])} at {ui.md(user['phone'])} or {ui.md(user['email'])}.")
     by = st.selectbox("Contact me by", ["Phone", "Email"], key="gi_by",
