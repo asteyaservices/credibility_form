@@ -16,9 +16,13 @@ WorkingDirectory=/opt/credibility
 # The app reads its own settings from /opt/credibility/.env (chmod 600, owned by asteya).
 Environment=TRUST_PROXY=1
 Environment=STREAMLIT_SERVER_ALLOWED_HOSTS=assessment.example.org
+# "Today" (expiry checks, due dates, the date on reports) is India's date, whatever the server's clock zone.
+Environment=TZ=Asia/Kolkata
 ExecStart=/opt/credibility/.venv/bin/streamlit run app.py --server.address 127.0.0.1 --server.port 8501
 Restart=on-failure
 RestartSec=5
+# If something fills the app's memory, systemd restarts the app instead of the whole server freezing.
+MemoryMax=1G
 # New files (uploads, logs) are not readable by other users.
 UMask=0027
 

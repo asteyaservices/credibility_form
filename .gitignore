@@ -4,4 +4,8 @@ __pycache__/
 .venv/
 venv/
 .streamlit/secrets.toml
+.env.*
+!.env.example
+*.sql.gz
+backup*.sql
 uploads/

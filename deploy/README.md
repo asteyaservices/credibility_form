@@ -11,7 +11,8 @@ user `asteya` and the host name `assessment.example.org`: replace them in both f
 
 ## Steps
 
-1. Code and packages (Python 3.11 or newer):
+1. Code and packages (Python 3.11 or newer: Ubuntu 24.04 and Debian 12 have it; Ubuntu 22.04 has 3.10, so
+   install a newer Python first). On Ubuntu/Debian, `sudo apt install python3-venv` first:
    ```bash
    sudo useradd --system --home /opt/credibility --shell /usr/sbin/nologin asteya
    sudo git clone https://github.com/asteyaservices/credibility_form.git /opt/credibility
@@ -98,7 +99,8 @@ retired servers.
 - Update: `cd /opt/credibility && sudo -u asteya git pull && sudo .venv/bin/pip install -r requirements.txt &&
   sudo systemctl restart credibility`. Back up first.
 - Backups, daily, kept off the server: the database
-  (`mysqldump --single-transaction -u <user> -p ngo_web_form > backup.sql`) and the uploads folder, together,
+  (`mysqldump --single-transaction --no-tablespaces -u <user> -p ngo_web_form > backup.sql`; without
+  `--no-tablespaces`, MySQL 8 asks for the PROCESS right the app account does not have) and the uploads folder, together,
   so files and their database rows match. Test a restore now and then.
 - Sign-in and registration limits are kept in memory: a restart clears them. Run one app process; with
   several, each would keep its own counts.

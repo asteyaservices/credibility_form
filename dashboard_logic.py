@@ -15,6 +15,8 @@ import math
 from datetime import date
 from pathlib import Path
 
+import scoring
+
 # ---------- Settings you may edit ----------
 
 # Must-have documents per form, in the order their tiles are shown.
@@ -197,7 +199,7 @@ def analyse(form: str, result: dict, questions: list[dict], modules: list[dict],
 
     counts = {k: sum(v == k for v in status.values()) for k in STATUS_LABEL}
     return {
-        "form": form, "first": first, "score": base, "score_shown": r1(base), "band": result.get("band"),
+        "form": form, "first": first, "score": base, "score_shown": scoring.round1(base), "band": result.get("band"),
         "status": status, "status_counts": {k: n for k, n in counts.items() if n},
         "areas": cards, "actions": actions, "growth": [] if first else growth,
         "must_have": must, "items": {q["id"]: items[q["id"]] for q in qs}, "questions": by_id,
@@ -207,6 +209,8 @@ def analyse(form: str, result: dict, questions: list[dict], modules: list[dict],
 # ---------- Text for the summary card ----------
 
 def headline(d: dict) -> str:
+    # score_shown is rounded down (as on Home, Admin and the CSVs), so it never reads 75 or 90 before that
+    # band is reached: the number, the band pill and this headline always agree
     n = d["score_shown"]
     musts = sum(a["must_have"] for a in d["actions"])
     if n >= 90:

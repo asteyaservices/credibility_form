@@ -9,6 +9,9 @@ import db
 import ui
 
 ASSETS = Path(__file__).parent / "assets"
+# INFO and above to the console, which systemd puts in the journal ("Mail not sent", proxy warnings...).
+# Python's default shows warnings only. Does nothing on later reruns (the handler already exists).
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("app")
 UNAVAILABLE = "The assessment is not available right now. Please try again in a few minutes."
 st.set_page_config(page_title="Credibility Assessment | Asteya Services Pvt Ltd",
@@ -29,8 +32,15 @@ def prepare_database() -> bool:
 
 try:
     prepare_database()
-except Exception:  # noqa: BLE001 - the cause goes to the server log; visitors see a plain message
-    log.exception("Could not connect to MySQL")
+except Exception as e:  # noqa: BLE001 - the cause goes to the server log; visitors see a plain message
+    code = e.args[0] if getattr(e, "args", None) else None
+    if code in (1142, 1143, 1044):  # signed in, but a right is missing (the deploy guide lists the full grant)
+        log.exception("MySQL account lacks a needed right (it needs SELECT, INSERT, UPDATE, DELETE, CREATE, "
+                      "ALTER, INDEX and REFERENCES on the database): %s", e)
+    elif code in (1045, 1130, 2003, 2005, 2013):
+        log.exception("Could not connect to MySQL (check MYSQL_HOST, the account's host part, and the password)")
+    else:
+        log.exception("Database start-up failed")
     st.error(UNAVAILABLE, title="Service unavailable")
     st.stop()
 

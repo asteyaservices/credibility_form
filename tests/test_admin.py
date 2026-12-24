@@ -202,3 +202,40 @@ def test_an_ngo_cannot_use_the_admin_view():
     at.switch_page("app_pages/result.py").run()
     assert "Seva Trust" not in html(at)
     assert not any("as an admin" in i.value for i in at.info)
+
+
+def test_a_stale_row_selection_never_opens_another_account():
+    admin = make_user("Admin", "Asteya", role="admin")
+    make_user("Asha", "Seva Trust"), make_user("Ravi", "Jan Seva")
+    at = pick_user(open_admin(admin), "asha@ngo.org")
+    assert at.get("subheader") and "Seva Trust" in [s.value for s in at.get("subheader")]
+    # The rows change (a new search): the old position would now point at someone else, so it is dropped
+    at.text_input(key="adm_user_q").set_value("ngo.org").run()
+    assert not at.exception
+    assert "Seva Trust" not in [s.value for s in at.get("subheader")]
+    # A position past the end of the table (rows removed meanwhile) shows nothing instead of crashing
+    at.session_state["adm_users_table"] = {"selection": {"rows": [99], "columns": [], "cells": []}}
+    at.run()
+    assert not at.exception
+
+
+def test_a_removed_admin_cannot_act_from_a_page_already_open():
+    admin, other = make_user("Admin", "Asteya", role="admin"), make_user("Boss", "Asteya", role="admin")
+    ngo = make_user("Asha", "Seva Trust")
+    at = pick_user(open_admin(admin), "asha@ngo.org")
+    fake_db.admin_set_role(other["id"], admin["id"], "ngo")  # demoted by another admin meanwhile
+    before = fake_db.USERS[ngo["id"]]["password_hash"]
+    at.button(key=f"adm_reset_{ngo['id']}").click().run()
+    assert fake_db.USERS[ngo["id"]]["password_hash"] == before  # nothing changed
+    assert "All NGOs at a glance" not in html(at)
+
+
+def test_sign_out_everywhere_ends_a_tab_that_is_already_open():
+    admin, ngo = make_user("Admin", "Asteya", role="admin"), make_user("Asha", "Seva Trust", "Seva-Trust-2026")
+    at = sign_in("asha@ngo.org", "Seva-Trust-2026")
+    assert at.session_state["user"]["email"] == "asha@ngo.org"
+    fake_db.admin_sign_out_everywhere(admin["id"], ngo["id"])
+    st.cache_data.clear()  # what forget_account_status() does; otherwise within a minute
+    at.run()
+    assert at.session_state["user"] is None
+    assert "You were signed out of this browser" in str([w.value for w in at.warning])

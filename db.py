@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import atexit
 import hashlib
 import json
 import logging
@@ -98,6 +99,11 @@ def _connect():
         cursorclass=pymysql.cursors.DictCursor,
         autocommit=True,
         connect_timeout=10,
+        # Without these a stalled MySQL leaves a page (or start-up) waiting for ever: PyMySQL's default
+        # read timeout is none. A row lock held elsewhere gives up after 10 s instead of MySQL's 50 s.
+        read_timeout=30,
+        write_timeout=30,
+        init_command="SET SESSION innodb_lock_wait_timeout = 10",
         ssl=_ssl_options(),
     )
 
@@ -179,46 +185,58 @@ def transaction():
 
 
 # ---------- Background writer for autosave ----------
-# Each answer click used to wait for MySQL before the page could update. Saves now go into a queue
-# and one worker thread writes them in order (one worker, so two quick saves of the same answer
-# always land in the order they were made). flush() waits until everything queued is written;
-# call it before reading answers back (Submit). A failed write is kept per user and shown once.
-_writes: queue.Queue = queue.Queue()
+# Each answer click used to wait for MySQL before the page could update. Saves now go into a queue and
+# worker threads write them. Each user always goes to the same worker (user_id % _WRITERS), so two quick
+# saves of the same answer land in the order they were made, while one user's stuck save (a row lock held
+# elsewhere) cannot hold up everyone else's. flush() waits until everything queued is written; call it
+# before reading answers back (Submit). A failed write is kept per user and shown once.
+_WRITERS = 4
+_queues: list[queue.Queue] = [queue.Queue() for _ in range(_WRITERS)]
 _write_errors: dict[int, str] = {}
 _writer_lock = threading.Lock()
-_writer_thread: threading.Thread | None = None
+_writer_threads: list[threading.Thread | None] = [None] * _WRITERS
+_RETRY_CODES = {1205, 1213}  # lock wait timeout, deadlock: worth one more try
 
 
-def _writer() -> None:
+def _writer(q: queue.Queue) -> None:
     while True:
-        user_id, fn, args = _writes.get()
+        user_id, fn, args = q.get()
         try:
-            for attempt in (1, 2):  # one retry on a dropped connection
+            for attempt in (1, 2):  # one retry on a dropped connection, a lock wait timeout or a deadlock
                 try:
                     fn(*args)
                     break
-                except _BROKEN:
+                except _BROKEN as e:
+                    code = e.args[0] if e.args else None
                     if attempt == 2:
                         raise
+                    if code in _RETRY_CODES:
+                        time.sleep(0.5)
         except Exception as e:  # noqa: BLE001 - keep the worker alive, tell the user later
             log.exception("Autosave failed")
             _write_errors[user_id] = str(e)
         finally:
-            _writes.task_done()
+            q.task_done()
 
 
 def _queue_write(user_id: int, fn, *args) -> None:
-    global _writer_thread
+    i = int(user_id) % _WRITERS
     with _writer_lock:
-        if _writer_thread is None or not _writer_thread.is_alive():
-            _writer_thread = threading.Thread(target=_writer, name="db-autosave", daemon=True)
-            _writer_thread.start()
-    _writes.put((user_id, fn, args))
+        t = _writer_threads[i]
+        if t is None or not t.is_alive():
+            t = _writer_threads[i] = threading.Thread(target=_writer, args=(_queues[i],),
+                                                      name=f"db-autosave-{i}", daemon=True)
+            t.start()
+    _queues[i].put((user_id, fn, args))
 
 
 def flush() -> None:
     """Wait until every queued autosave is written."""
-    _writes.join()
+    for q in _queues:
+        q.join()
+
+
+atexit.register(flush)  # a restart (systemctl restart) writes what is still queued instead of losing it
 
 
 def take_write_error(user_id: int) -> str | None:
@@ -392,11 +410,19 @@ def mark_login(user_id: int) -> None:
         cur.execute("UPDATE users SET last_login_at = %s WHERE id = %s", (datetime.now(), user_id))
 
 
-def user_status(user_id: int) -> dict | None:
-    """What can change while someone is signed in: role, active, must_change_password."""
+def user_status(user_id: int, token: str | None = None) -> dict | None:
+    """What can change while someone is signed in: role, active, must_change_password, and (with this
+    browser's sign-in token) session_ok: whether that sign-in still exists. A password change and
+    "Sign out everywhere" delete sign-ins, and an open tab must notice."""
     with cursor() as cur:
-        cur.execute("SELECT role, active, must_change_password FROM users WHERE id = %s", (user_id,))
-        return cur.fetchone()
+        cur.execute("SELECT role, active, must_change_password, EXISTS(SELECT 1 FROM login_sessions s "
+                    "WHERE s.token_hash = %s AND s.user_id = u.id AND s.expires_at > %s) AS session_ok "
+                    "FROM users u WHERE u.id = %s",
+                    (_token_hash(token) if token else "", datetime.now(), user_id))
+        row = cur.fetchone()
+    if row and not token:
+        row["session_ok"] = None  # signed in without a stored sign-in (no "remember me" row): nothing to check
+    return row
 
 
 # ---------- Sign-in sessions (stay signed in across a page refresh) ----------
@@ -769,7 +795,22 @@ def slots_taken(day) -> list[str]:
 def assist_create(user_id: int, contact_by: str, call_date, slot: str | None, note: str,
                   consent: dict | None = None) -> int:
     """Submit interest, with its consent record (privacy.record(...)) in the same transaction.
-    Raises RequestOpen if one is already open, SlotTaken if the call slot went meanwhile."""
+    Raises RequestOpen if one is already open, SlotTaken if the call slot went meanwhile.
+
+    Two submissions at the same moment can deadlock on the locks of the checks below (MySQL error 1213),
+    even for different slots. MySQL then rolls one back: run it again, and its checks now see the other
+    request, so the person gets "slot taken" or "already open" instead of an error page."""
+    for attempt in range(3):
+        try:
+            return _assist_create(user_id, contact_by, call_date, slot, note, consent)
+        except pymysql.err.OperationalError as e:
+            if e.args[0] != 1213 or attempt == 2:
+                raise
+            time.sleep(0.2 * (attempt + 1))
+
+
+def _assist_create(user_id: int, contact_by: str, call_date, slot: str | None, note: str,
+                   consent: dict | None) -> int:
     with transaction() as cur:
         cur.execute("SELECT id FROM assist_requests WHERE user_id = %s AND status IN ('interested', 'accepted') "
                     "FOR UPDATE", (user_id,))

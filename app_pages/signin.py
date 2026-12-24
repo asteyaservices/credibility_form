@@ -1,3 +1,5 @@
+import unicodedata
+
 import streamlit as st
 
 import auth
@@ -17,15 +19,19 @@ def sign_in() -> None:
     if not password:
         errors["si_password"] = "Enter your password."
     ip = ui.client_ip()
-    wait = max(RL.blocked_for("signin_email", email, RL.SIGNIN_PER_EMAIL),
-               RL.blocked_for("signin_ip", ip, RL.SIGNIN_PER_IP)) if email else 0
-    if not errors and wait:
-        # Too many wrong passwords: stop guessing, whatever the password now is
-        errors["si_password"] = f"Too many attempts. Please wait {RL.wait_text(wait)} and try again."
-    elif not errors:
+    if not errors:
         row = db.get_user_by_email(email)
-        if auth.verify_or_dummy(password, row["password_hash"] if row else None):
-            RL.clear("signin_email", email)
+        # Limit the account itself, not the spelling typed: MySQL matches 'ásha@' and full-width letters to
+        # the same row, and each spelling would otherwise get 5 fresh guesses
+        who = f"user:{row['id']}" if row else unicodedata.normalize("NFKC", email).casefold()
+        # Check and count in one step, so many tabs pressing Sign in at once cannot all get past the check
+        wait = RL.attempt(("signin_email", who, RL.SIGNIN_PER_EMAIL), ("signin_ip", ip, RL.SIGNIN_PER_IP))
+        if wait:
+            # Too many wrong passwords: stop guessing, whatever the password now is
+            errors["si_password"] = f"Too many attempts. Please wait {RL.wait_text(wait)} and try again."
+        elif auth.verify_or_dummy(password, row["password_hash"] if row else None):
+            RL.clear("signin_email", who)
+            RL.release("signin_ip", ip)  # the address limit counts failed sign-ins only
             if not row.get("active", 1):
                 errors["si_password"] = f"This account is turned off. Write to {ui.CONTACT}."
             else:
@@ -35,8 +41,6 @@ def sign_in() -> None:
                 except Exception:  # noqa: BLE001 - the last sign-in time is only shown to admins
                     pass
         else:
-            RL.hit("signin_email", email)
-            RL.hit("signin_ip", ip)
             # Same message either way, so the page does not reveal which email IDs are registered
             errors["si_email"] = ""
             errors["si_password"] = "The email ID or password is not correct."

@@ -56,7 +56,8 @@ def test_every_action_in_order(form):
 
 def test_headline_numbers():
     d, q, f = run("detailed"), run("quick"), run("first")
-    assert (d["score_shown"], len(d["actions"])) == (66.9, 48)
+    # Rounded down, as on Home, Admin and the CSVs (the reference page rounded half up: 66.9)
+    assert (d["score_shown"], len(d["actions"])) == (66.8, 48)
     assert [g["score_after"] for g in d["growth"]] == [69.5, 74, 76.4, 80.8, 100]
     assert (q["score_shown"], len(q["actions"])) == (61.2, 12)
     assert (f["score_shown"], len(f["actions"])) == (60, 4)
@@ -89,7 +90,7 @@ def test_our_engine_on_the_saved_answers_gives_the_same_dashboard(form):
 
 def test_summary_card_text_detailed():
     d = run("detailed")
-    assert D.headline(d) == "Needs work: 8.1 points short of 75%"
+    assert D.headline(d) == "Needs work: 8.2 points short of 75%"
     lines = dict(D.summary_lines(d))
     assert lines["Strongest"] == "Finance & Accounting, 77.4%"
     assert lines["Weakest"] == "Governance, MIS & Technology and Leadership & Strategy, 60% each"
@@ -182,3 +183,10 @@ def test_trend_first_score_and_changes_since_the_last_submission():
     assert same["say"] == "No change since 2 Nov 2026."
     down = D.trend([{"day": "2026-11-02", "score": 71, "areas": {}}, {"day": "2026-12-02", "score": 70, "areas": {}}], [])
     assert down["say"] == "Down 1 point since 2 Nov 2026."
+
+
+def test_score_number_band_and_headline_agree_at_the_boundaries():
+    """74.96 must not read "75%" next to a "Below 75%" pill, nor 89.96 read "90%" with a 75-89.9 pill."""
+    for raw, shown, short in ((74.96, 74.9, "short of 75%"), (89.96, 89.9, "short of 90%")):
+        d = {"score_shown": D.scoring.round1(raw), "actions": []}
+        assert d["score_shown"] == shown and short in D.headline(d)

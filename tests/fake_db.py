@@ -63,9 +63,12 @@ def mark_login(uid):
     USERS[uid]["last_login_at"] = datetime.now()
 
 
-def user_status(uid):
+def user_status(uid, token=None):
     u = USERS.get(uid)
-    return {k: u[k] for k in ("role", "active", "must_change_password")} if u else None
+    if not u:
+        return None
+    return {k: u[k] for k in ("role", "active", "must_change_password")} | {
+        "session_ok": (SESSIONS.get(token) == uid) if token else None}
 
 
 def get_profile(uid):

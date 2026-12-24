@@ -125,7 +125,7 @@ On every start the app creates missing tables (`CREATE TABLE IF NOT EXISTS`) and
 (`ALTER TABLE ... ADD COLUMN`; it never drops one). It also widens the `form` columns to allow 'guided', and once
 moves key details saved before v1.8 to the fields v1.8 uses (C06, C27, C28, C43, C52). It is safe to run any number
 of times. Back up first:
-`mysqldump -u <user> -p ngo_web_form > backup.sql`.
+`mysqldump --single-transaction --no-tablespaces -u <user> -p ngo_web_form > backup.sql`.
 Submissions saved before that have no copy; their dashboard uses the current saved answers and says so.
 
 ## Score dashboard

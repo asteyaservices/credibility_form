@@ -41,8 +41,9 @@ def create_account() -> None:
     if not st.session_state.get("reg_consent"):
         errors["reg_consent"] = "Please tick this box to create your account."
     ip = ui.client_ip()
-    wait = RL.blocked_for("register_ip", ip, RL.REGISTER_PER_IP)
-    if not errors and wait:
+    # Checked and counted in one step (a taken email ID counts too: that stops bulk checks of who is registered)
+    wait = RL.attempt(("register_ip", ip, RL.REGISTER_PER_IP)) if not errors else 0
+    if wait:
         errors["reg_email"] = f"Too many new accounts from this network. Please try again in {RL.wait_text(wait)}."
     if not errors:
         try:
@@ -51,7 +52,6 @@ def create_account() -> None:
         except db.EmailTaken:
             errors["reg_email"] = "This email ID is already registered. Use Sign in instead."
         else:
-            RL.hit("register_ip", ip)
             ui.sign_in_as({"id": uid, "name": name, "email": email, "phone": phone,
                            "org_name": org, "role": "ngo"})
     st.session_state.reg_errors = errors

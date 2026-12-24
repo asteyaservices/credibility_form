@@ -34,8 +34,12 @@ def temp_password(length: int = 12) -> str:
 
 
 def valid_email(email: str) -> bool:
-    """A plain address: no spaces or line breaks (so it is safe in an email header), at most 190 characters."""
-    return len(email) <= 190 and bool(re.fullmatch(r"[^\s@<>,;\"]+@[^\s@<>,;\"]+\.[^\s@<>,;\"]+", email))
+    """A plain address: no spaces, line breaks or control characters (so it is safe in an email header), at
+    most 190 characters, and ASCII only. MySQL's email column ignores accents and letter width, so 'josé@'
+    and 'jose@' would otherwise be one account to the database but two to the sign-in limit."""
+    return (len(email) <= 190 and email.isascii()
+            and bool(re.fullmatch(r"[^\s@<>,;\"\x00-\x1f\x7f]+@[^\s@<>,;\"\x00-\x1f\x7f]+\.[^\s@<>,;\"\x00-\x1f\x7f]+",
+                                  email)))
 
 
 MIN_PASSWORD, MAX_PASSWORD = 8, 128

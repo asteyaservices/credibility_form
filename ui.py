@@ -403,8 +403,8 @@ def sign_out() -> None:
 
 
 @st.cache_data(ttl=60, max_entries=5000, show_spinner=False)
-def _account_status(user_id: int) -> dict | None:
-    return db.user_status(user_id)
+def _account_status(user_id: int, token: str | None) -> dict | None:
+    return db.user_status(user_id, token)
 
 
 def forget_account_status() -> None:
@@ -414,11 +414,12 @@ def forget_account_status() -> None:
 
 def check_account() -> None:
     """On every page load (read from MySQL at most once a minute per user): pick up a role change, and
-    sign out an account that was turned off, or whose password an admin has reset."""
+    sign out an account that was turned off, whose password an admin has reset, or whose sign-in in this
+    browser was ended by a password change or "Sign out everywhere"."""
     u = st.session_state.get("user")
     if not u:
         return
-    s = _account_status(u["id"])
+    s = _account_status(u["id"], st.session_state.get("_session_token"))
     note = None
     if s is None:  # erased on request
         note = "This account has been erased."
@@ -426,6 +427,8 @@ def check_account() -> None:
         note = f"This account is turned off. Write to {CONTACT}."
     elif s["must_change_password"] and not u.get("must_change_password"):
         note = "Your password was reset by an admin. Sign in with the temporary password you were given."
+    elif s.get("session_ok") is False:  # password changed elsewhere, or "Sign out everywhere"
+        note = "You were signed out of this browser. Please sign in again."
     if note:
         sign_out()  # clears session state: put back what the rest of this page load reads
         st.session_state.user = None

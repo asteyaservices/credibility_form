@@ -262,3 +262,40 @@ def test_a_test_run_cannot_send_real_email():
     """test_schema.py loads the real db.py (and so .env): the SMTP settings must still be blank here."""
     import mailer
     assert not mailer.configured() and not os.environ.get("NOTIFY_EMAIL")
+
+
+def test_look_alike_spellings_share_the_accounts_limit(monkeypatch):
+    """MySQL matches 'ásha@' to 'asha@': the limit is on the account found, not on the spelling typed."""
+    import unicodedata
+    make_user()
+    real = fake_db.get_user_by_email
+    fold = lambda e: unicodedata.normalize("NFKD", e).encode("ascii", "ignore").decode()  # noqa: E731
+    monkeypatch.setattr(fake_db, "get_user_by_email", lambda e: real(fold(e)))
+    at = app("app_pages/signin.py")
+    for spelling in ("asha@ngo.org", "ásha@ngo.org", "àsha@ngo.org", "âsha@ngo.org", "äsha@ngo.org"):
+        try_sign_in(at, spelling, "wrong-password")
+    try_sign_in(at, "ãsha@ngo.org", "Seva-Trust-2026")  # a sixth spelling, with the right password
+    assert "Too many attempts" in html(at) and at.session_state["user"] is None
+
+
+def test_attempts_are_checked_and_counted_in_one_step():
+    rule = (3, 900)
+    assert [RL.attempt(("t", "k", rule)) for _ in range(4)][:3] == [0, 0, 0]
+    assert RL.attempt(("t", "k", rule)) > 0  # the 4th and later are refused, and not counted
+    RL.release("t", "k")  # a right password gives its attempt back
+    assert RL.attempt(("t", "k", rule)) == 0
+
+
+def test_a_flood_of_new_keys_keeps_lockouts_in_force(monkeypatch):
+    monkeypatch.setattr(RL, "MAX_KEYS", 100)
+    for _ in range(5):
+        RL.hit("signin_email", "victim")
+    for i in range(300):
+        RL.hit("signin_ip", f"10.0.0.{i}")
+    assert RL.blocked_for("signin_email", "victim", RL.SIGNIN_PER_EMAIL) > 0  # still locked out
+    assert len(RL._hits) <= 100
+
+
+@pytest.mark.parametrize("email", ["josé@ngo.org", "ｒａｖｉ@ngo.org", "asha\x00@ngo.org", "as\x7fha@ngo.org"])
+def test_new_email_ids_are_plain_ascii(email):
+    assert not auth.valid_email(email)

@@ -17,6 +17,9 @@ if me["role"] != "admin":  # re-check on the server; the menu alone is not a sec
     st.error("This page is for admins only.")
     st.stop()
 st.session_state.pop("admin_view", None)  # back from viewing an NGO's dashboard
+if st.session_state.pop("adm_denied", False):
+    st.error("You are no longer an admin, so that change was not made.", icon=":material/block:")
+    st.stop()
 
 users = pd.DataFrame(db.admin_users())
 latest = pd.DataFrame(db.admin_latest_submissions())
@@ -26,6 +29,20 @@ ACTIONS = {"reset_password": "Password reset", "turn_off": "Account turned off",
            "guided_accepted": "Expert-Guided request accepted", "guided_closed": "Expert-Guided request closed",
            "add_report": "Report added", "erase_account": "Account erased on request", "remove_report": "Report removed", "remove_upload": "Document removed"}
 REQUEST_STATUS = {"interested": "Interest sent", "accepted": "Accepted", "closed": "Closed"}
+
+
+def keep_selection(table_key: str, ids) -> None:
+    """Streamlit keeps a table's selected row by position. When the rows change (an action, a search, a
+    filter, another admin), that position points at a different account or past the end, so forget it."""
+    ids = tuple(int(i) for i in ids)
+    if st.session_state.get(f"_{table_key}_ids") != ids:
+        st.session_state.pop(table_key, None)
+    st.session_state[f"_{table_key}_ids"] = ids
+
+
+def picked_row(event, frame: pd.DataFrame):
+    rows = event.selection.rows
+    return frame.iloc[rows[0]] if rows and rows[0] < len(frame) else None
 
 
 def csv(df: pd.DataFrame) -> bytes:
@@ -40,11 +57,26 @@ def open_dashboard(uid: int) -> None:
 
 # ---------- Account actions (callbacks: they run before the page is drawn, so tables show the change) ----------
 
+def admin_action(fn):
+    """Run fn only if this person is still an active admin, read afresh from MySQL. Callbacks run before the
+    page's own role check, with `me` from the previous page load, so a removed or turned-off admin could
+    otherwise keep acting from a page that was already open."""
+    def run(*args):
+        s = db.user_status(me["id"])
+        if not (s and s["active"] and s["role"] == "admin"):
+            ui.forget_account_status()  # the next page load signs them out or drops the Admin page
+            st.session_state.adm_denied = True
+            return
+        fn(*args)
+    return run
+
+
 def _done(uid: int, message: str) -> None:
     ui.forget_account_status()  # the user's open sessions see the change on their next page load
     st.session_state.adm_msg = (uid, message)
 
 
+@admin_action
 def reset_password(uid: int) -> None:
     temp = auth.temp_password()
     db.admin_reset_password(me["id"], uid, auth.hash_password(temp))
@@ -52,6 +84,7 @@ def reset_password(uid: int) -> None:
     _done(uid, "Password reset. The account was signed out everywhere.")
 
 
+@admin_action
 def set_active(uid: int, active: bool) -> None:
     try:
         db.admin_set_active(me["id"], uid, active)
@@ -60,6 +93,7 @@ def set_active(uid: int, active: bool) -> None:
         st.session_state.adm_msg = (uid, "error:This is the only active admin. Make someone else an admin first.")
 
 
+@admin_action
 def set_role(uid: int, role: str) -> None:
     try:
         db.admin_set_role(me["id"], uid, role)
@@ -68,6 +102,7 @@ def set_role(uid: int, role: str) -> None:
         st.session_state.adm_msg = (uid, "error:This is the only active admin. Make someone else an admin first.")
 
 
+@admin_action
 def erase_account(uid: int, email: str) -> None:
     """Erase on the person's request (consent withdrawn), after the admin typed the account's email ID."""
     typed = (st.session_state.get(f"adm_erase_confirm_{uid}") or "").strip().lower()
@@ -86,6 +121,7 @@ def erase_account(uid: int, email: str) -> None:
     st.session_state.adm_erased = f"Account erased, with {len(files)} uploaded file(s). The consent withdrawal is recorded."
 
 
+@admin_action
 def sign_out_everywhere(uid: int) -> None:
     db.admin_sign_out_everywhere(me["id"], uid)
     _done(uid, "Signed out of every browser.")
@@ -93,6 +129,7 @@ def sign_out_everywhere(uid: int) -> None:
 
 # ---------- Expert-Guided actions ----------
 
+@admin_action
 def assist_status(rid: int, uid: int, status: str) -> None:
     db.admin_assist_set_status(me["id"], rid, status)
     st.session_state.adm_g_msg = (uid, "Request accepted. The NGO can now open the Expert-Guided Assessment; "
@@ -100,6 +137,7 @@ def assist_status(rid: int, uid: int, status: str) -> None:
                                   else "Request closed. The NGO keeps its reports and results.")
 
 
+@admin_action
 def add_report(uid: int, key: str) -> None:
     """Save the uploaded report to disk and list it for the NGO."""
     f = st.session_state.get(key)
@@ -122,6 +160,7 @@ def add_report(uid: int, key: str) -> None:
     st.session_state.adm_g_msg = (uid, f"{title} added. The NGO sees it on its Expert-Guided page.")
 
 
+@admin_action
 def remove_report(doc_id: int, uid: int) -> None:
     stored = db.document_delete(doc_id, uid, me["id"])
     if stored:
@@ -181,10 +220,11 @@ with overview:
         with st.container(horizontal=True):
             st.download_button("NGO summary (CSV)", csv(table), "ngo_summary.csv", "text/csv",
                                icon=":material/download:")
-            st.download_button("All submissions (CSV)", csv(pd.DataFrame(db.admin_all_submissions())),
-                               "all_submissions.csv", "text/csv", icon=":material/download:")
-            st.download_button("All answers with key details (CSV)", csv(pd.DataFrame(db.admin_answers())),
-                               "all_answers.csv", "text/csv", icon=":material/download:")
+            # Built only when clicked: every tab's code runs on every rerun of the Admin page
+            st.download_button("All submissions (CSV)", lambda: csv(pd.DataFrame(db.admin_all_submissions())),
+                               "all_submissions.csv", "text/csv", icon=":material/download:", on_click="ignore")
+            st.download_button("All answers with key details (CSV)", lambda: csv(pd.DataFrame(db.admin_answers())),
+                               "all_answers.csv", "text/csv", icon=":material/download:", on_click="ignore")
 
 # ---------- Users: reset password, turn off / on, admin role, sign out ----------
 with people:
@@ -217,6 +257,7 @@ with people:
         "Last sign-in": pd.to_datetime(view["last_login_at"]).dt.strftime("%d %b %Y, %H:%M").fillna("Never"),
         "Registered": pd.to_datetime(view["created_at"]),
     }) if not view.empty else pd.DataFrame()
+    keep_selection("adm_users_table", view["id"] if not view.empty else [])
     if shown.empty:
         st.info("No user matches this search.")
     else:
@@ -225,9 +266,9 @@ with people:
             shown, hide_index=True, on_select="rerun", selection_mode="single-row", key="adm_users_table",
             alt="Registered users with their role, account state and last sign-in",
             column_config={"Registered": st.column_config.DatetimeColumn(format="DD MMM YYYY")})
-        picked = event.selection.rows
-        if picked:
-            uid = int(view.iloc[picked[0]]["id"])
+        row = picked_row(event, view)
+        if row is not None:
+            uid = int(row["id"])
             u = db.get_user(uid)
             self_ = uid == me["id"]
             active, is_admin = bool(u["active"]), u["role"] == "admin"
@@ -394,13 +435,14 @@ with expert:
                 "Organisation": rv["org_name"], "Contact": rv["name"], "Email ID": rv["email"], "Phone": rv["phone"],
                 "Status": rv["status"].map(REQUEST_STATUS), "First call": call, "Note": rv["note"].fillna(""),
                 "Asked on": pd.to_datetime(rv["asked_at"])})
+            keep_selection("adm_g_table", rv["id"])
             st.caption("Choose a row to accept or close the request, add reports and see the NGO's documents.")
             ev = st.dataframe(table, hide_index=True, on_select="rerun", selection_mode="single-row",
                               key="adm_g_table", alt="Expert-Guided requests, newest first",
                               column_config={"Asked on": st.column_config.DatetimeColumn(format="DD MMM YYYY"),
                                              "Note": st.column_config.TextColumn(width="large")})
-            if ev.selection.rows:
-                r = rv.iloc[ev.selection.rows[0]]
+            r = picked_row(ev, rv)
+            if r is not None:
                 rid, uid, status = int(r["id"]), int(r["user_id"]), r["status"]
                 with st.container(border=True, key="card_admin_guided"):
                     st.subheader(ui.md(r["org_name"]), anchor=False)
