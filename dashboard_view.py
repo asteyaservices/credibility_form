@@ -209,7 +209,7 @@ def growth_chart(d: dict) -> None:
              'actions is done, in this order.</p>')
         # (label, small line under it, from, width, colour, score text, hover name). Each label sits above its
         # bar, left-aligned, so the bars keep the full width on a phone.
-        rows = [("Today", "", 0.0, d["score"], "#8b87a3", f"<b>{D.num(d['score'])}%</b>", "Today")]
+        rows = [("Today", "", 0.0, d["score"], "#8b87a3", f"<b>{D.num(d['score_shown'])}%</b>", "Today")]
         for x in g:
             extra = f", {D.plural(x['follow_ons'], 'follow-on')}" if x["follow_ons"] else ""
             rows.append((x["label"], f"{D.plural(x['actions'], 'action')}{extra}", x["from"], x["to"] - x["from"], MAIN,
@@ -241,7 +241,7 @@ def growth_chart(d: dict) -> None:
         )
         steps = ", ".join(f"{x['label']} {D.num(x['to'])}%" for x in g)
         st.plotly_chart(fig, theme=None, key=f"growth_{d['form']}", config={"displayModeBar": False, "responsive": True},
-                        alt=f"Score today {D.num(d['score'])}%, then after each group of actions: {steps}")
+                        alt=f"Score today {D.num(d['score_shown'])}%, then after each group of actions: {steps}")
 
 
 # ---------- Score trend: every submission of this form ----------

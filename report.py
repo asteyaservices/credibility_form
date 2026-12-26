@@ -225,7 +225,7 @@ def _growth(r: _Writer, d: dict) -> None:
     if not d["growth"]:
         return
     r.heading("How the score can grow", "Points added when each group of actions is done, in this order.")
-    r.text(f"Today: {D.num(d['score'])}%", 9.5, "B")
+    r.text(f"Today: {D.num(d['score_shown'])}%", 9.5, "B")
     for g in d["growth"]:
         extra = f", {D.plural(g['follow_ons'], 'follow-on')}" if g["follow_ons"] else ""
         r.text(f"{g['label']} ({D.plural(g['actions'], 'action')}{extra}): {D.num(g['to'])}%  (+{D.num(g['added'])})", 9.5)

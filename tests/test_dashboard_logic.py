@@ -190,3 +190,18 @@ def test_score_number_band_and_headline_agree_at_the_boundaries():
     for raw, shown, short in ((74.96, 74.9, "short of 75%"), (89.96, 89.9, "short of 90%")):
         d = {"score_shown": D.scoring.round1(raw), "actions": []}
         assert d["score_shown"] == shown and short in D.headline(d)
+
+
+def test_only_if_not_met_pair_gain_matches_the_engine():
+    """C30 applies only while C29 is not met. Fixing C29 makes C30 not applicable, so the dashboard's
+    gain for C29 must equal what the engine scores with C29 marked Available."""
+    t = DATA["detailed"]
+    answers = {**t["answers"], "C29": {"status": "N"}}  # C30 stays Available (Form 10 filed)
+    snap = {"answers": answers, "profile": t["profile"], "today": t["today"]}
+    before = R.run("detailed", QS["detailed"], snap)
+    after = R.run("detailed", QS["detailed"], {**snap, "answers": {**answers, "C29": t["answers"]["C29"]}})
+    assert before["results"]["C30"]["status"] == "A" and after["results"]["C30"]["status"] == "X"
+    d = run("detailed", D.adapt(before))
+    c29 = next(a for a in d["actions"] if a["id"] == "C29")
+    engine_gain = run("detailed", D.adapt(after))["score"] - d["score"]  # unrounded scores of both engine runs
+    assert c29["own"] == pytest.approx(engine_gain)

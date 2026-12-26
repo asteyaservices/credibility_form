@@ -115,7 +115,12 @@ def analyse(form: str, result: dict, questions: list[dict], modules: list[dict],
     # Score: every area counts equally (areas where everything is X are left out); First look: every question.
     groups_for_score = [qs] if first else [[q for q in qs if q["module"] == a["id"]] for a in areas]
 
+    # "Only if the other is not met" pairs (C13 after C12, C30 after C29): as in the engine, once the main
+    # parameter is set to A in a what-if, its partner no longer applies.
+    partner_of = {q["id"]: q["onlyIfNotMet"] for q in qs if q.get("onlyIfNotMet") in by_id}
+
     def score(m: dict[str, str]) -> float:
+        m = {k: "X" if partner_of.get(k) and m[partner_of[k]] == "A" else v for k, v in m.items()}
         parts = []
         for lst in groups_for_score:
             app = [q for q in lst if m[q["id"]] != "X"]

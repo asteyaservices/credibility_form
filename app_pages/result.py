@@ -184,7 +184,7 @@ def trend_points(form: str) -> list[dict]:
         copy = ui.submission_snapshot(s["id"], uid)
         if copy is not None:
             dd = d if s["id"] == sid else dashboard(uid, s["id"], form, saved_copy(s))
-            points.append({"day": day, "score": dd["score"], "areas": {c["id"]: c["raw"] for c in dd["areas"]}})
+            points.append({"day": day, "score": dd["score_shown"], "areas": {c["id"]: c["raw"] for c in dd["areas"]}})
         else:
             mods = ui.submission_detail(s["id"])[0]
             points.append({"day": day, "score": float(s["overall"]),

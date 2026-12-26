@@ -24,6 +24,9 @@ if st.session_state.pop("adm_denied", False):
 users = pd.DataFrame(db.admin_users())
 latest = pd.DataFrame(db.admin_latest_submissions())
 ngos = users[users["role"] == "ngo"] if not users.empty else users
+# Figures about NGOs leave out staff (admin) accounts' own test submissions
+ngo_ids = set(ngos["id"]) if not ngos.empty else set()
+ngo_latest = latest[latest["user_id"].isin(ngo_ids)] if not latest.empty else latest
 ACTIONS = {"reset_password": "Password reset", "turn_off": "Account turned off", "turn_on": "Account turned on",
            "make_admin": "Made admin", "remove_admin": "Admin role removed", "sign_out": "Signed out everywhere",
            "guided_accepted": "Expert-Guided request accepted", "guided_closed": "Expert-Guided request closed",
@@ -177,10 +180,10 @@ def remove_report(doc_id: int, uid: int) -> None:
 
 
 # ---------- Title band with the KPIs ----------
-detailed = latest[latest["form"] == "detailed"] if not latest.empty else latest
+detailed = ngo_latest[ngo_latest["form"] == "detailed"] if not ngo_latest.empty else ngo_latest
 kpis = [
     (len(ngos), "NGOs registered"),
-    (latest["user_id"].nunique() if not latest.empty else 0, "NGOs that submitted"),
+    (ngo_latest["user_id"].nunique() if not ngo_latest.empty else 0, "NGOs that submitted"),
     (f"{detailed['overall'].astype(float).mean():.1f}%" if not detailed.empty else "–", "average detailed score"),
     (int((detailed["band"] == "high").sum()) if not detailed.empty else 0, "detailed at 90% or above"),
 ]
@@ -351,6 +354,7 @@ with common:
                                  format_func=lambda k: ui.FORMS[k]["name"],
                                  default="detailed", required=True, key="admin_gap_form")
     gaps = pd.DataFrame(db.admin_latest_gaps(gform))
+    gaps = gaps[gaps["user_id"].isin(ngo_ids)] if not gaps.empty else gaps
     if gaps.empty:
         st.info("No gaps recorded for this form yet.")
     else:
@@ -370,7 +374,8 @@ with common:
 
     if gform != "first":
         mods = pd.DataFrame(db.admin_latest_module_scores())
-        mods = mods[(mods["form"] == gform) & mods["percent"].notna()] if not mods.empty else mods
+        mods = (mods[(mods["form"] == gform) & mods["percent"].notna() & mods["user_id"].isin(ngo_ids)]
+                if not mods.empty else mods)
         if not mods.empty:
             avg = mods.assign(percent=mods["percent"].astype(float)).groupby("module_name")["percent"].mean().reset_index()
             with st.container(border=True, key="card_admin_modules"):

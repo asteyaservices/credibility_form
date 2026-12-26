@@ -445,7 +445,7 @@ def check_account() -> None:
         note = f"This account is turned off. Write to {CONTACT}."
     elif s["must_change_password"] and not u.get("must_change_password"):
         note = "Your password was reset by an admin. Sign in with the temporary password you were given."
-    elif s.get("session_ok") is False:  # password changed elsewhere, or "Sign out everywhere"
+    elif s.get("session_ok") is not None and not s["session_ok"]:  # password changed elsewhere, or "Sign out everywhere"
         note = "You were signed out of this browser. Please sign in again."
     if note:
         sign_out()  # clears session state: put back what the rest of this page load reads

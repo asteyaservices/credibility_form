@@ -76,7 +76,7 @@ def user_status(uid, token=None):
     if not u:
         return None
     return {k: u[k] for k in ("role", "active", "must_change_password")} | {
-        "session_ok": (SESSIONS.get(token) == uid) if token else None}
+        "session_ok": int(SESSIONS.get(token) == uid) if token else None}  # 0/1 like MySQL's EXISTS; db.py makes it bool
 
 
 def get_profile(uid):

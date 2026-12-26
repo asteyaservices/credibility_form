@@ -239,3 +239,13 @@ def test_sign_out_everywhere_ends_a_tab_that_is_already_open():
     at.run()
     assert at.session_state["user"] is None
     assert "You were signed out of this browser" in str([w.value for w in at.warning])
+
+
+def test_admin_own_test_submissions_are_left_out_of_ngo_figures():
+    admin, ngo = make_user("Admin", "Asteya", role="admin"), make_user("Asha", "Seva Trust")
+    submit(admin, first_look("A"))  # staff trying the form
+    at = open_admin(admin)
+    assert '<b>0</b><span>NGOs that submitted' in html(at)
+    submit(ngo, first_look("A"))
+    at = open_admin(admin)
+    assert '<b>1</b><span>NGOs that submitted' in html(at)

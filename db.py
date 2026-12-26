@@ -475,8 +475,10 @@ def user_status(user_id: int, token: str | None = None) -> dict | None:
                     "FROM users u WHERE u.id = %s",
                     (_token_hash(token) if token else "", datetime.now(), user_id))
         row = cur.fetchone()
-    if row and not token:
-        row["session_ok"] = None  # signed in without a stored sign-in (no "remember me" row): nothing to check
+    if row:
+        # MySQL returns EXISTS as 0/1, and callers test `is False`: make it a real bool (None: nothing to check,
+        # signed in without a stored sign-in)
+        row["session_ok"] = bool(row["session_ok"]) if token else None
     return row
 
 
